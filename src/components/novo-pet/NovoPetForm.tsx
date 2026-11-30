@@ -65,7 +65,7 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
  const envioEmCurso=useRef(false);
  const fotoEnviada=useRef<{arquivo:File;url:string}|null>(null);
  const [etapaEnvio,setEtapaEnvio]=useState("");
- useEffect(()=>{if(modo==="ong")acordarServidor()},[modo]);
+ useEffect(()=>{acordarServidor()},[]);
  const [fotoAtual,setFotoAtual]=useState("");const [extrasTutor,setExtrasTutor]=useState({peso:"",alergias:""});
  useEffect(()=>{
   if(!id)return;

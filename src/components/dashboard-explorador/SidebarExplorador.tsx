@@ -12,6 +12,7 @@ import styles from "./SidebarExplorador.module.css";
 const menu = [
   { label: "Painel", href: "/dashboard-explorador", icon: "/painel-vetor.png" },
   { label: "Meus Pets & Saúde", href: "/dashboard-explorador/meus-pets", icon: "/gato-meuspets.png" },
+  { label: "Explorar Próximos", href: "/dashboard-explorador/explorar", icon: "/lupa.svg" },
   { label: "Estações & Clínicas", href: "/dashboard-explorador/clinicas", icon: "/ver-estacao.svg" },
   { label: "Meu Carrinho", href: "/dashboard-explorador/carrinho", icon: "/cupom-ativo.svg" },
   { label: "Meus Favoritos", href: "/dashboard-explorador/favoritos", icon: "/meus-favs.svg" },

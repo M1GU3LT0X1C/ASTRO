@@ -67,8 +67,11 @@ function ConteudoMeusPets() {
     let ativo = true;
     async function load() {
       try {
-        const { data: { user }, error } = await supabase.auth.getUser();
-        if (error || !user) throw new Error("Sessão indisponível");
+        const { data: { session } } = await supabase.auth.getSession();
+        const user =
+          session?.user ??
+          (await supabase.auth.getUser().then((r) => r.data.user).catch(() => null));
+        if (!user) throw new Error("Sessão indisponível");
         const lista = await listarMeusAnimais();
         if (ativo) setPets(lista);
       } catch (error) {

@@ -75,7 +75,7 @@ export default function Favoritos() {
           <Heart size={36} />
           <strong>{aba === "pet" ? "Nenhum pet favorito" : "Nenhuma ONG ou clínica favorita"}</strong>
           <p>Explore os pets e clínicas disponíveis para adicionar aos seus favoritos.</p>
-          <Link className={styles.botao} href="/adocao-clinicas">Explorar pets e clínicas</Link>
+          <Link className={styles.botao} href="/dashboard-explorador/explorar">Explorar pets e clínicas</Link>
         </div>
       )}
     </div>

@@ -1,7 +1,5 @@
 // src/app/dashboard/layout.tsx
 import { createServerSupabase } from '@/lib/supabase-server'
-import { apiServidor } from '@/lib/api-servidor'
-import type { Me } from '@/lib/perfil'
 import { redirect } from 'next/navigation'
 import DashboardClient from './DashboardClient'
 
@@ -15,30 +13,27 @@ export default async function DashboardLayout({ children }: { children: React.Re
     return <DashboardClient nomeOng="ONG Teste">{children}</DashboardClient>
   }
 
+  // Autenticação já validada pelo middleware; lê sessão do cookie sem bloquear SSR no Render.
   const supabase = await createServerSupabase()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+
+  const user =
+    session?.user ??
+    (await supabase.auth.getUser().then((r) => r.data.user).catch(() => null))
 
   if (!user) {
     redirect('/login')
   }
 
   const perfilMeta = user.user_metadata?.perfil as string | undefined
-  const me = await apiServidor<Me>('/api/me').catch(() => null)
 
-  // O dashboard é exclusivo para ONGs/Guardiões/Estações; contas Explorador/Tutor usam o próprio painel.
-  const contaEhExplorador = me
-    ? Boolean((me.tutor || me.tipo === 'EXPLORADOR') && !me.ong)
-    : perfilMeta === 'explorador'
-
-  if (contaEhExplorador) {
+  if (perfilMeta === 'explorador') {
     redirect('/dashboard-explorador')
   }
 
-  const contaEhClinica = me
-    ? Boolean(me.tipo === 'ESTACAO' || me.ong?.tipoPerfil === 'estacao')
-    : perfilMeta === 'estacao'
-
-  if (contaEhClinica) {
+  if (perfilMeta === 'estacao') {
     redirect('/dashboard-clinica')
   }
 
@@ -49,5 +44,5 @@ export default async function DashboardLayout({ children }: { children: React.Re
     user.email?.split('@')[0] ||
     'Minha ONG'
 
-  return <DashboardClient nomeOng={me?.ong?.nomeOrganizacao || nomeFallback}>{children}</DashboardClient>
+  return <DashboardClient nomeOng={nomeFallback}>{children}</DashboardClient>
 }

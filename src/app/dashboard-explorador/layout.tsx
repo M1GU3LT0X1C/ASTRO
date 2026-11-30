@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase-server";
-import { apiServidor } from "@/lib/api-servidor";
-import type { Me } from "@/lib/perfil";
 import DashboardExploradorClient from "./DashboardExploradorClient";
 
 export default async function DashboardExploradorLayout({
@@ -22,12 +20,16 @@ export default async function DashboardExploradorLayout({
     );
   }
 
-  // Autenticação normal
+  // Autenticação já validada pelo middleware; lê sessão do cookie sem bloquear SSR no Render.
   const supabase = await createServerSupabase();
 
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  const user =
+    session?.user ??
+    (await supabase.auth.getUser().then((r) => r.data.user).catch(() => null));
 
   if (!user) {
     redirect("/login");
@@ -41,32 +43,17 @@ export default async function DashboardExploradorLayout({
     "Explorador";
 
   const perfilMeta = user.user_metadata?.perfil as string | undefined;
-  const me = await apiServidor<Me>("/api/me").catch(() => null);
 
-  const contaEhClinica = me
-    ? Boolean(me.tipo === "ESTACAO" || me.ong?.tipoPerfil === "estacao")
-    : perfilMeta === "estacao";
-
-  if (contaEhClinica) {
+  if (perfilMeta === "estacao") {
     redirect("/dashboard-clinica");
   }
 
-  // Conta institucional/Guardião não pode acessar o painel do Explorador nem criar perfil duplicado de tutor.
-  const contaEhOng = me
-    ? Boolean(me.ong || (me.tipo && me.tipo !== "EXPLORADOR"))
-    : perfilMeta === "guardiao" ||
-      perfilMeta === "base-estelar" ||
-      perfilMeta === "ong";
-
-  if (contaEhOng) {
+  if (
+    perfilMeta === "guardiao" ||
+    perfilMeta === "base-estelar" ||
+    perfilMeta === "ong"
+  ) {
     redirect("/dashboard");
-  }
-
-  if (me && !me.tutor) {
-    await apiServidor<Me>("/api/me/tutor", {
-      method: "POST",
-      body: { nome },
-    }).catch(() => null);
   }
 
   return (

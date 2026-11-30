@@ -364,82 +364,85 @@ export function Login({ modoInicial = "login" }: LoginProps) {
       return;
     }
 
+    const ultimoUser = localStorage.getItem("ultimo_user_id");
+    const mesmoUsuario = !ultimoUser || ultimoUser === user.id;
+
     const nome =
       user.user_metadata?.nome ||
       user.user_metadata?.full_name ||
       user.user_metadata?.name ||
+      (mesmoUsuario ? localStorage.getItem("pessoa_nome") : null) ||
       user.email?.split("@")[0] ||
       "Explorador";
     const perfilMeta =
       (user.user_metadata?.perfil as string | undefined) ||
-      localStorage.getItem("tipo_usuario");
+      (mesmoUsuario ? localStorage.getItem("tipo_usuario") : null);
+
+    if (!mesmoUsuario) {
+      localStorage.removeItem("ong_nome");
+      localStorage.removeItem("ong_foto");
+      localStorage.removeItem("explorador_foto");
+      localStorage.removeItem("astro_perfil_explorador_cache");
+    }
 
     localStorage.setItem("ultimo_user_id", user.id);
     localStorage.setItem("pessoa_nome", nome);
 
-    for (let tentativa = 0; tentativa < 2; tentativa++) {
-      try {
-        const me = await buscarMe();
+    // Quando o perfil já existe nos metadados da conta, entra imediatamente sem travar aguardando o Render acordar.
+    if (perfilMeta === "explorador") {
+      localStorage.setItem("tipo_usuario", "explorador");
+      router.replace("/dashboard-explorador");
+      return;
+    }
 
-        if ((me.tutor || me.tipo === "EXPLORADOR") && !me.ong) {
-          if (!me.tutor) {
-            await garantirTutor(nome).catch(() => null);
-          }
-          localStorage.setItem("tipo_usuario", "explorador");
-          router.push("/dashboard-explorador");
-          return;
+    if (perfilMeta === "estacao") {
+      localStorage.setItem("tipo_usuario", "estacao");
+      localStorage.setItem("ong_nome", (mesmoUsuario && localStorage.getItem("ong_nome")) || nome || "Minha Clínica");
+      router.replace("/dashboard-clinica");
+      return;
+    }
+
+    if (perfilMeta === "guardiao" || perfilMeta === "base-estelar" || perfilMeta === "ong") {
+      localStorage.setItem("tipo_usuario", perfilMeta);
+      localStorage.setItem("ong_nome", (mesmoUsuario && localStorage.getItem("ong_nome")) || nome || "Minha ONG");
+      router.replace("/dashboard");
+      return;
+    }
+
+    // Conta antiga sem perfil nos metadados: consulta /api/me com timeout curto (4s) para não travar o login.
+    try {
+      const me = await buscarMe({ timeoutMs: 4000 });
+
+      if ((me.tutor || me.tipo === "EXPLORADOR") && !me.ong) {
+        if (!me.tutor) {
+          void garantirTutor(nome).catch(() => null);
         }
-
-        if (me.ong || (me.tipo && me.tipo !== "EXPLORADOR")) {
-          const ong =
-            me.ong || (await garantirOng(nome || "Minha ONG").then((r) => r.ong));
-          const tipoReal =
-            me.tipo === "ESTACAO" || ong?.tipoPerfil === "estacao"
-              ? "estacao"
-              : ong?.tipoPerfil || (perfilMeta && perfilMeta !== "explorador" ? perfilMeta : "ong");
-          localStorage.setItem("tipo_usuario", tipoReal);
-          localStorage.setItem("ong_nome", ong?.nomeOrganizacao || nome || "Minha ONG");
-          router.push(tipoReal === "estacao" ? "/dashboard-clinica" : "/dashboard");
-          return;
-        }
-
-        if (perfilMeta === "explorador" || !perfilMeta) {
-          await garantirTutor(nome);
-          localStorage.setItem("tipo_usuario", "explorador");
-          router.push("/dashboard-explorador");
-          return;
-        }
-
-        const { ong } = await garantirOng(nome || "Minha ONG", perfilMeta);
-        localStorage.setItem("tipo_usuario", perfilMeta);
-        localStorage.setItem("ong_nome", ong?.nomeOrganizacao || nome || "Minha ONG");
-        router.push(perfilMeta === "estacao" ? "/dashboard-clinica" : "/dashboard");
-        return;
-      } catch {
-        if (tentativa === 0) {
-          await new Promise((r) => setTimeout(r, 2000));
-          continue;
-        }
-
-        if (perfilMeta === "estacao") {
-          localStorage.setItem("tipo_usuario", "estacao");
-          localStorage.setItem("ong_nome", nome || "Minha Clínica");
-          router.push("/dashboard-clinica");
-          return;
-        }
-
-        if (perfilMeta === "guardiao" || perfilMeta === "base-estelar" || perfilMeta === "ong") {
-          localStorage.setItem("tipo_usuario", perfilMeta);
-          localStorage.setItem("ong_nome", nome || "Minha ONG");
-          router.push("/dashboard");
-          return;
-        }
-
         localStorage.setItem("tipo_usuario", "explorador");
-        router.push("/dashboard-explorador");
+        void supabase.auth.updateUser({ data: { perfil: "explorador", nome } }).catch(() => null);
+        router.replace("/dashboard-explorador");
         return;
       }
+
+      if (me.ong || (me.tipo && me.tipo !== "EXPLORADOR")) {
+        const tipoReal =
+          me.tipo === "ESTACAO" || me.ong?.tipoPerfil === "estacao"
+            ? "estacao"
+            : me.ong?.tipoPerfil || "ong";
+        localStorage.setItem("tipo_usuario", tipoReal);
+        localStorage.setItem("ong_nome", me.ong?.nomeOrganizacao || nome || "Minha ONG");
+        if (!me.ong) {
+          void garantirOng(nome || "Minha ONG", tipoReal).catch(() => null);
+        }
+        void supabase.auth.updateUser({ data: { perfil: tipoReal, nome } }).catch(() => null);
+        router.replace(tipoReal === "estacao" ? "/dashboard-clinica" : "/dashboard");
+        return;
+      }
+    } catch {
+      // Se o servidor estiver acordando, segue para o painel sem travar a tela de login.
     }
+
+    localStorage.setItem("tipo_usuario", "explorador");
+    router.replace("/dashboard-explorador");
   }
 
   function abrirTelaEsqueciSenha() {

@@ -220,7 +220,7 @@ export default function CallbackPage() {
     const ehExplorador = perfilEscolhido === "explorador";
 
     // Consulta o perfil real já cadastrado no banco para impedir múltiplas contas/perfis com o mesmo e-mail.
-    const me = await buscarMe().catch(() => null);
+    const me = await buscarMe({ timeoutMs: 6000 }).catch(() => null);
     const jaEhExplorador = Boolean(me && (me.tutor || me.tipo === "EXPLORADOR") && !me.ong);
     const jaEhOng = Boolean(me && (me.ong || (me.tipo && me.tipo !== "EXPLORADOR")));
     const jaPossuiConta = jaEhExplorador || jaEhOng;
@@ -288,10 +288,10 @@ export default function CallbackPage() {
     try {
       if (ehExplorador) {
         if (!jaEhExplorador) {
-          await garantirTutor(nomePessoa);
+          await garantirTutor(nomePessoa, { timeoutMs: 5000 });
         }
       } else if (!jaEhOng) {
-        await garantirOng(nomeOngTemp || nomePessoa || "Minha ONG", perfilEscolhido);
+        await garantirOng(nomeOngTemp || nomePessoa || "Minha ONG", perfilEscolhido, { timeoutMs: 5000 });
       }
     } catch {
       // Se o back estiver dormindo, prossegue para o painel escolhido
@@ -381,8 +381,28 @@ export default function CallbackPage() {
         return;
       }
 
+      const perfilMeta = user.user_metadata?.perfil as string | undefined;
+      const origemGoogle =
+        localStorage.getItem("astro_origem_google") || lerCookie("astro_origem_google");
+
+      if (perfilMeta && origemGoogle !== "cadastro") {
+        clearTimeout(aviso);
+        alerta.fechar();
+        limparEstadoAuxiliarGoogle();
+        localStorage.setItem("ultimo_user_id", user.id);
+        localStorage.setItem("tipo_usuario", perfilMeta);
+        if (perfilMeta === "explorador") {
+          router.replace("/dashboard-explorador");
+        } else if (perfilMeta === "estacao") {
+          router.replace("/dashboard-clinica");
+        } else {
+          router.replace("/dashboard");
+        }
+        return;
+      }
+
       // Verifica se a conta já possui perfil cadastrado antes de perguntar qual perfil escolher
-      const me = await buscarMe().catch(() => null);
+      const me = await buscarMe({ timeoutMs: 6000 }).catch(() => null);
       if (me && (me.tutor || me.tipo === "EXPLORADOR") && !me.ong) {
         clearTimeout(aviso);
         alerta.fechar();

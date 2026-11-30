@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { SidebarExplorador } from "@/components/dashboard-explorador/SidebarExplorador";
 import { supabase } from "@/lib/supabase";
 import { buscarPerfil } from "@/lib/explorador";
+import { buscarMe } from "@/lib/perfil";
 import styles from "./dashboard.module.css";
 
 type Props = {
@@ -66,6 +67,16 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
       })
       .catch(() => null);
 
+    buscarMe({ timeoutMs: 6000 })
+      .then((me) => {
+        if (!ativo) return;
+        if (me.ong || (me.tipo && me.tipo !== "EXPLORADOR")) {
+          const ehClinica = me.tipo === "ESTACAO" || me.ong?.tipoPerfil === "estacao";
+          router.replace(ehClinica ? "/dashboard-clinica" : "/dashboard");
+        }
+      })
+      .catch(() => null);
+
     buscarPerfil()
       .then((perfil) => {
         if (!ativo) return;
@@ -92,15 +103,18 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
       window.removeEventListener("storage", lerCacheLocal);
       window.removeEventListener("focus", lerCacheLocal);
     };
-  }, [nomeExplorador]);
+  }, [nomeExplorador, router]);
 
   function fazerBusca() {
     const termo = busca.trim();
+    const destino = pathname.startsWith("/dashboard-explorador/clinicas")
+      ? "/dashboard-explorador/clinicas"
+      : "/dashboard-explorador/explorar";
     if (!termo) {
-      router.push("/dashboard-explorador/clinicas");
+      router.push(destino);
       return;
     }
-    router.push(`/dashboard-explorador/clinicas?busca=${encodeURIComponent(termo)}`);
+    router.push(`${destino}?busca=${encodeURIComponent(termo)}`);
   }
 
   return (
@@ -119,7 +133,7 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
                 }}
                 role="search"
               >
-                <button type="submit" className={styles.botaoBusca} aria-label="Pesquisar clínicas">
+                <button type="submit" className={styles.botaoBusca} aria-label="Pesquisar pets, ONGs e clínicas">
                   <img
                     src="/lupa.svg"
                     alt=""
@@ -135,8 +149,8 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
                 </button>
                 <input
                   type="search"
-                  placeholder="Procure clínicas próximas..."
-                  aria-label="Pesquisar clínicas"
+                  placeholder="Procure pets, ONGs ou clínicas próximas..."
+                  aria-label="Pesquisar pets, ONGs e clínicas"
                   value={busca}
                   onChange={(event) => setBusca(event.target.value)}
                 />

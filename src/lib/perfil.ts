@@ -44,15 +44,27 @@ export const buscarMe = (opcoes?: { timeoutMs?: number; forcar?: boolean }): Pro
 };
 
 // Cria a ONG da conta se ainda nao existir (o back recusa para tutores).
-export const garantirOng = (nome: string, tipoPerfil?: string) =>
-  api<Me>("/api/me/ong", { method: "POST", body: { nome, tipoPerfil } }).then((me) => {
+export const garantirOng = (
+  nome: string,
+  tipoPerfil?: string,
+  opcoes?: { timeoutMs?: number }
+) =>
+  api<Me>("/api/me/ong", {
+    method: "POST",
+    body: { nome, tipoPerfil },
+    ...(opcoes?.timeoutMs ? { timeoutMs: opcoes.timeoutMs } : {}),
+  }).then((me) => {
     cacheMeRecente = { valor: me, expiraEm: Date.now() + 5000 };
     return me;
   });
 
 // Tutor que entra pelo Google nao passa pelo trigger do cadastro (o Google nao envia o perfil).
-export const garantirTutor = (nome: string) =>
-  api<Me>("/api/me/tutor", { method: "POST", body: { nome } }).then((me) => {
+export const garantirTutor = (nome: string, opcoes?: { timeoutMs?: number }) =>
+  api<Me>("/api/me/tutor", {
+    method: "POST",
+    body: { nome },
+    ...(opcoes?.timeoutMs ? { timeoutMs: opcoes.timeoutMs } : {}),
+  }).then((me) => {
     cacheMeRecente = { valor: me, expiraEm: Date.now() + 5000 };
     return me;
   });

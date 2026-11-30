@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase-server";
-import { apiServidor } from "@/lib/api-servidor";
-import type { Me } from "@/lib/perfil";
 import DashboardClinicaClient from "./DashboardClinicaClient";
 
 export default async function DashboardClinicaLayout({
@@ -21,31 +19,31 @@ export default async function DashboardClinicaLayout({
     );
   }
 
+  // Autenticação já validada pelo middleware; lê sessão do cookie sem bloquear SSR no Render.
   const supabase = await createServerSupabase();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  const user =
+    session?.user ??
+    (await supabase.auth.getUser().then((r) => r.data.user).catch(() => null));
 
   if (!user) {
     redirect("/login");
   }
 
   const perfilMeta = user.user_metadata?.perfil as string | undefined;
-  const me = await apiServidor<Me>("/api/me").catch(() => null);
 
-  const contaEhExplorador = me
-    ? Boolean((me.tutor || me.tipo === "EXPLORADOR") && !me.ong)
-    : perfilMeta === "explorador";
-
-  if (contaEhExplorador) {
+  if (perfilMeta === "explorador") {
     redirect("/dashboard-explorador");
   }
 
-  const contaEhClinica = me
-    ? Boolean(me.tipo === "ESTACAO" || me.ong?.tipoPerfil === "estacao")
-    : perfilMeta === "estacao";
-
-  if (!contaEhClinica) {
+  if (
+    perfilMeta === "guardiao" ||
+    perfilMeta === "base-estelar" ||
+    perfilMeta === "ong"
+  ) {
     redirect("/dashboard");
   }
 
@@ -57,9 +55,7 @@ export default async function DashboardClinicaLayout({
     "Clínica";
 
   return (
-    <DashboardClinicaClient
-      nomeClinica={me?.ong?.nomeOrganizacao || nomeFallback}
-    >
+    <DashboardClinicaClient nomeClinica={nomeFallback}>
       {children}
     </DashboardClinicaClient>
   );
