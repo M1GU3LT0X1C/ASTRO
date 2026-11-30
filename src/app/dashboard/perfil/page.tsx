@@ -36,6 +36,7 @@ export default function PerfilOngPage() {
   const [carregando, setCarregando] = useState(true);
   const [falhaCarga, setFalhaCarga] = useState(false);
   const [salvo, setSalvo] = useState(false);
+  const [ehGuardiao, setEhGuardiao] = useState(false);
 
   const inputCapaRef = useRef<HTMLInputElement>(null);
   const inputFotoRef = useRef<HTMLInputElement>(null);
@@ -43,10 +44,15 @@ export default function PerfilOngPage() {
   // Carrega o perfil salvo no back-end.
   useEffect(() => {
     const fotoCache = typeof window !== "undefined" ? localStorage.getItem("ong_foto") || "" : "";
+    const tipoLocal = typeof window !== "undefined" ? localStorage.getItem("tipo_usuario") || "" : "";
     if (fotoCache) queueMicrotask(() => setFoto(fotoCache));
+    if (tipoLocal === "guardiao") queueMicrotask(() => setEhGuardiao(true));
 
     buscarMinhaOng()
       .then((ong) => {
+        if (ong.tipoPerfil) {
+          setEhGuardiao(ong.tipoPerfil === "guardiao");
+        }
         const logoInicial = ong.logoUrl || fotoCache || "";
         setFoto(logoInicial);
         if (logoInicial) {
@@ -153,7 +159,7 @@ export default function PerfilOngPage() {
       <main className={styles.page}>
         <div className={styles.profilePanel}>
           <div className={styles.profileTop}>
-            <h2>Configuração do Perfil da ONG</h2>
+            <h2>{ehGuardiao ? "Configuração do Perfil de Guardião" : "Configuração do Perfil da ONG"}</h2>
             <button type="button" className={styles.primary} onClick={salvarPerfil} disabled={salvando}>
               {salvando ? "Salvando..." : "Salvar Alterações"}
             </button>
@@ -173,9 +179,9 @@ export default function PerfilOngPage() {
 
             <div className={styles.profileFields}>
               <div className={styles.logoColumn}>
-                <strong>Logotipo/Foto de Perfil</strong>
+                <strong>{ehGuardiao ? "Foto de Perfil" : "Logotipo/Foto de Perfil"}</strong>
                 <div className={styles.largeAvatar}>
-                  {foto && <img src={foto} alt="Foto da ONG" />}
+                  {foto && <img src={foto} alt={ehGuardiao ? "Foto do Guardião" : "Foto da ONG"} />}
                 </div>
                 <input ref={inputFotoRef} className={styles.hiddenInput} type="file" accept="image/*" onChange={trocarFoto} />
                 <button
@@ -190,7 +196,7 @@ export default function PerfilOngPage() {
 
               <div className={styles.profileText}>
                 <label>
-                  Nome da ONG/Protetor
+                  {ehGuardiao ? "Nome do Protetor / Guardião" : "Nome da ONG/Abrigo"}
                   <input placeholder="Digite aqui o nome" value={nome} onChange={(e) => { setNome(e.target.value); setSalvo(false); }} />
                 </label>
                 <label>
@@ -227,7 +233,11 @@ export default function PerfilOngPage() {
 
               <strong>Status de Vagas</strong>
               <div className={styles.vacancies}>
-                <span>Selecione ao lado o Status atual em relação à quantidade de vagas disponíveis na sua ONG</span>
+                <span>
+                  {ehGuardiao
+                    ? "Selecione ao lado o Status atual em relação à quantidade de vagas disponíveis no seu lar temporário"
+                    : "Selecione ao lado o Status atual em relação à quantidade de vagas disponíveis na sua ONG"}
+                </span>
                 <div className={styles.vacancyOptions}>
                   {OPCOES_VAGAS.map(({ valor, texto }) => (
                     <button
@@ -247,8 +257,8 @@ export default function PerfilOngPage() {
           <section>
             <h3>Contatos de Emergência &amp; Redes</h3>
             <div className={styles.twoFields}>
-              <label>WhatsApp Institucional<input placeholder="(00) 00000-0000" value={contatos.whatsappContato} onChange={(e) => atualizarContato("whatsappContato", e.target.value)} /></label>
-              <label>E-mail Público<input type="email" placeholder="contato@suaong.com" value={emailPublico} onChange={(e) => setEmailPublico(e.target.value)} /></label>
+              <label>{ehGuardiao ? "WhatsApp de Contato" : "WhatsApp Institucional"}<input placeholder="(00) 00000-0000" value={contatos.whatsappContato} onChange={(e) => atualizarContato("whatsappContato", e.target.value)} /></label>
+              <label>E-mail Público<input type="email" placeholder={ehGuardiao ? "seuemail@exemplo.com" : "contato@suaong.com"} value={emailPublico} onChange={(e) => setEmailPublico(e.target.value)} /></label>
               <label>Instagram<input placeholder="@seuinstagram" value={contatos.instagram} onChange={(e) => atualizarContato("instagram", e.target.value)} /></label>
               <label>Facebook<input placeholder="facebook" value={facebook} onChange={(e) => setFacebook(e.target.value)} /></label>
             </div>
