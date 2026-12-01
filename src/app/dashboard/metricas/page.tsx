@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { listarMeusAnimais, type AnimalTela } from "@/lib/animais";
 import { buscarMetricas, type Metricas } from "@/lib/ong";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./Metricas.module.css";
 
 type Registro = AnimalTela & {
@@ -319,11 +320,11 @@ export default function MetricasONG() {
                   <span className={`${styles.favorito} ${styles.green}`}>★</span>
                 </div>
               ))
+            ) : carregando ? (
+              <Carregamento compacto titulo="Carregando desempenho" descricao="Consultando visualizações e interesses dos seus animais..." />
             ) : (
               <p className={styles.estadoVazio}>
-                {carregando
-                  ? "Carregando animais..."
-                  : "Nenhum animal cadastrado na ONG."}
+                Nenhum animal cadastrado ainda.
               </p>
             )}
           </div>

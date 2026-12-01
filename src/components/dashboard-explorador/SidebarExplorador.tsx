@@ -13,7 +13,6 @@ const menu = [
   { label: "Painel", href: "/dashboard-explorador", icon: "/painel-vetor.png" },
   { label: "Meus Pets & Saúde", href: "/dashboard-explorador/meus-pets", icon: "/gato-meuspets.png" },
   { label: "Explorar Próximos", href: "/dashboard-explorador/explorar", icon: "/lupa.svg" },
-  { label: "Estações & Clínicas", href: "/dashboard-explorador/clinicas", icon: "/ver-estacao.svg" },
   { label: "Meu Carrinho", href: "/dashboard-explorador/carrinho", icon: "/cupom-ativo.svg" },
   { label: "Meus Favoritos", href: "/dashboard-explorador/favoritos", icon: "/meus-favs.svg" },
   { label: "Minhas adoções", href: "/dashboard-explorador/adocoes", icon: "/adocaos.svg" },
@@ -165,7 +164,9 @@ export function SidebarExplorador() {
             const ativo =
               pathname === item.href ||
               (item.href !== "/dashboard-explorador" &&
-                pathname.startsWith(item.href + "/"));
+                pathname.startsWith(item.href + "/")) ||
+              (item.href === "/dashboard-explorador/explorar" &&
+                pathname.startsWith("/dashboard-explorador/clinicas"));
 
             return (
               <Link

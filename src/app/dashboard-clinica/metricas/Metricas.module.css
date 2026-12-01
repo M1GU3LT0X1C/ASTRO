@@ -1,1 +1,394 @@
-.pagina{display:grid;grid-template-columns:minmax(290px,40%) minmax(0,1fr);gap:24px;max-width:1450px;margin:auto;color:#111}.colunaGraficos,.colunaResumo{display:flex;flex-direction:column;gap:18px;min-width:0}.graficoCard{border:1px solid #bdbdbd;border-radius:20px;padding:18px 20px;min-width:0;background:white;min-height:190px}.cabecalho{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.cabecalho>div:first-child{display:flex;flex-direction:column}.tituloBotao{display:flex;align-items:center;gap:6px;border:0;background:transparent;font-size:16px;font-weight:800;cursor:pointer;padding:0;text-align:left;color:#111}.cabecalho small{font-size:11px;color:#999;margin-top:3px}.controles{display:flex;align-items:center;gap:5px}.controles select{border:1px solid #ddd;border-radius:7px;padding:4px;font-size:11px;background:white}.controles button,.menuBotao{border:0;background:transparent;color:#777;cursor:pointer}.nota{font-size:11px;color:#777;background:#f5f3f8;padding:7px 9px;border-radius:7px}.areaBarras{height:160px;margin-top:15px;padding:0 4px}.barras{display:flex;align-items:flex-end;gap:5px;height:100%;border-bottom:1px solid #aaa}.barraColuna{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}.barra{display:block;width:min(70%,30px);background:#16075d;border-radius:2px 2px 0 0}.barraColuna small{position:absolute;bottom:-17px;font-size:9px;color:#555;white-space:nowrap}.pizzaConteudo{display:flex;align-items:center;gap:24px;min-height:150px;margin-top:14px}.pizza{width:135px;height:135px;flex-shrink:0;border-radius:50%;border:1px solid #aaa}.legenda{display:grid;gap:9px;font-size:11px;min-width:0}.legenda>div{display:flex;align-items:center;gap:7px}.legenda i{width:12px;height:12px;flex-shrink:0}.legenda span{overflow-wrap:anywhere}.semDados{font-size:12px;color:#777;line-height:1.5}.barrasHorizontais{display:grid;gap:11px;margin-top:18px;min-height:115px}.linhaHorizontal{display:grid;grid-template-columns:minmax(65px,110px) minmax(0,1fr);align-items:center;gap:8px}.linhaHorizontal>span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trilho{height:22px;border-left:1px solid #aaa}.trilho>div{height:100%;min-width:2px;max-width:100%;background:#e63d70;color:white;display:flex;align-items:center;padding:0 5px;border-radius:0 16px 16px 0;font-size:9px;white-space:nowrap}.resumo{border:1px solid #16075d;border-radius:15px;background:#dedbe9;padding:18px}.resumo h2,.frequentes h2{font-size:17px;margin:0 0 15px}.resumoGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.resumoGrid>div{background:white;border-radius:15px;min-height:112px;padding:14px;display:flex;flex-direction:column;gap:8px}.resumoGrid span{display:flex;align-items:center;gap:5px;font-weight:700;font-size:12px}.resumoGrid strong{font-size:29px;line-height:1.1}.resumoGrid small{font-size:11px;color:#e63d70}.frequentes{flex:1;min-height:310px;background:#f3b1c5;border:1px solid #e63d70;border-radius:15px;padding:18px}.frequentesTopo{display:flex;align-items:center;justify-content:space-between}.frequentesVazio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;min-height:220px;color:#652944}.frequentesVazio strong{font-size:15px}.frequentesVazio p{max-width:340px;font-size:12px;line-height:1.6;margin:0}.frequentesVazio svg{opacity:.7}@media(max-width:1150px){.pagina{grid-template-columns:1fr 1fr;gap:12px}.graficoCard{padding:14px}.resumoGrid>div{padding:10px}.pizzaConteudo{gap:12px}.pizza{width:100px;height:100px}}@media(max-width:800px){.pagina{grid-template-columns:1fr}.resumoGrid{grid-template-columns:1fr 1fr}.graficoCard{min-height:0}}@media(max-width:430px){.resumoGrid{grid-template-columns:1fr}.pizzaConteudo{flex-direction:column;align-items:flex-start}.cabecalho{flex-wrap:wrap}}
+/* Métricas da Clínica — padronizado com o visual das Métricas da ONG */
+.pagina {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+  gap: 20px;
+  max-width: 1440px;
+  margin: auto;
+  padding: 4px 0 12px;
+  background: transparent;
+  color: #150663;
+  box-sizing: border-box;
+}
+
+.colunaGraficos,
+.colunaResumo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.graficoCard {
+  border: 1px solid #eee8ff;
+  border-radius: 20px;
+  padding: 20px 22px;
+  min-width: 0;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(21, 6, 99, 0.04);
+}
+
+.cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cabecalho > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.tituloBotao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  color: #150663;
+}
+
+.cabecalho small {
+  font-size: 11px;
+  color: #7a709e;
+  margin-top: 2px;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.controles select {
+  border: 1.5px solid #dfd8f5;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #150663;
+  background: #f8f6ff;
+  cursor: pointer;
+  outline: none;
+}
+
+.controles select:hover {
+  border-color: #150663;
+}
+
+.controles button,
+.menuBotao {
+  border: 0;
+  background: transparent;
+  color: #9a8ec2;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+}
+
+.controles button:hover,
+.menuBotao:hover {
+  color: #150663;
+}
+
+.nota {
+  font-size: 11.5px;
+  color: #4a407a;
+  background: #f8f6ff;
+  border: 1px solid #eee8ff;
+  padding: 9px 12px;
+  border-radius: 12px;
+  margin: 10px 0 0;
+}
+
+.areaBarras {
+  height: 150px;
+  margin-top: 14px;
+  padding: 0 4px 18px;
+  box-sizing: border-box;
+}
+
+.barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 100%;
+  border-left: 1px solid #dfd8f5;
+  border-bottom: 1px solid #dfd8f5;
+  padding: 0 8px;
+}
+
+.barraColuna {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  position: relative;
+}
+
+.barra {
+  display: block;
+  width: 100%;
+  max-width: 30px;
+  min-height: 2px;
+  background: #150663;
+  border-radius: 6px 6px 0 0;
+}
+
+.barraColuna small {
+  position: absolute;
+  bottom: -18px;
+  font-size: 10px;
+  color: #6b6b8a;
+  white-space: nowrap;
+}
+
+.pizzaConteudo {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 140px;
+  margin-top: 14px;
+}
+
+.pizza {
+  width: 128px;
+  height: 128px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid #eee8ff;
+}
+
+.legenda {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 11px;
+  color: #3d3566;
+  min-width: 0;
+}
+
+.legenda > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legenda i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.legenda span {
+  overflow-wrap: anywhere;
+}
+
+.semDados {
+  font-size: 12px;
+  color: #7a709e;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.barrasHorizontais {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 4px 0 6px;
+}
+
+.linhaHorizontal {
+  display: grid;
+  grid-template-columns: minmax(75px, 110px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: #2c2459;
+}
+
+.linhaHorizontal > span {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trilho {
+  height: 24px;
+  border-left: 1px solid #dfd8f5;
+}
+
+.trilho > div {
+  height: 100%;
+  min-width: 2px;
+  max-width: 100%;
+  background: #e63d68;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 0 999px 999px 0;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.resumo {
+  border: 1px solid #eee8ff;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 20px 22px;
+  box-shadow: 0 2px 10px rgba(21, 6, 99, 0.04);
+}
+
+.resumo h2,
+.frequentes h2 {
+  font-size: 16px;
+  font-weight: 800;
+  color: #150663;
+  margin: 0 0 14px;
+}
+
+.resumoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.resumoGrid > div {
+  background: #f8f6ff;
+  border: 1px solid #eee8ff;
+  border-radius: 16px;
+  min-height: 102px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.resumoGrid span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  color: #4a407a;
+}
+
+.resumoGrid strong {
+  font-size: 26px;
+  line-height: 1.1;
+  color: #150663;
+}
+
+.resumoGrid small {
+  font-size: 11px;
+  color: #7a709e;
+}
+
+.frequentes {
+  flex: 1;
+  min-height: 290px;
+  background: #ffffff;
+  border: 1px solid #eee8ff;
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 2px 10px rgba(21, 6, 99, 0.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.frequentesTopo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #150663;
+}
+
+.frequentesVazio {
+  flex: 1;
+  margin-top: 8px;
+  padding: 28px 18px;
+  border-radius: 16px;
+  background: #f8f6ff;
+  border: 1px solid #eee8ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  color: #625a80;
+}
+
+.frequentesVazio strong {
+  font-size: 15px;
+  color: #150663;
+}
+
+.frequentesVazio p {
+  max-width: 360px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.frequentesVazio svg {
+  color: #e63d68;
+}
+
+@media (max-width: 1200px) {
+  .pagina {
+    gap: 14px;
+  }
+
+  .colunaGraficos,
+  .colunaResumo {
+    gap: 14px;
+  }
+
+  .graficoCard,
+  .resumo,
+  .frequentes {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 850px) {
+  .pagina {
+    grid-template-columns: 1fr;
+  }
+
+  .colunaGraficos,
+  .colunaResumo {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 500px) {
+  .resumoGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .pizzaConteudo {
+    flex-wrap: wrap;
+  }
+
+  .cabecalho {
+    flex-wrap: wrap;
+  }
+}

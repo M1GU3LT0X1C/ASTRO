@@ -9,6 +9,7 @@ import {
   type Solicitacao, type StatusAdocao,
 } from "@/lib/adocoes";
 import type { Questionario } from "@/lib/explorador";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./Adocoes.module.css";
 
 type Filtro = "andamento" | "encerradas" | "todas";
@@ -102,7 +103,7 @@ export default function SolicitacoesRecebidas() {
         </div>
       </header>
 
-      {carregando ? <p className={styles.vazio}>Carregando solicitações...</p>
+      {carregando ? <Carregamento titulo="Carregando solicitações" descricao="Buscando pedidos de adoção recebidos..." />
         : visiveis.length === 0 ? (
           <div className={styles.vazio}>
             <PawPrint size={36} aria-hidden="true" />

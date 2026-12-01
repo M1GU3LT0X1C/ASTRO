@@ -11,6 +11,7 @@ import {
   adicionarRegistroSaude, atualizarPetTutor, excluirPetTutor, listarPetsTutor, removerRegistroSaude, type PetExplorador,
 } from "@/lib/explorador";
 import { enviarImagemPublica } from "@/lib/upload";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "../painel-interno.module.css";
 
 const ESPECIE: Record<string, string> = { cachorro: "Canino", gato: "Felino", outro: "Outro" };
@@ -143,6 +144,9 @@ export default function MeusPets() {
         sobre: pet.sobre || undefined,
         personalidade: pet.personalidade,
         reatividade: pet.reatividade,
+        corPelagem: pet.corPelagem || "",
+        deficiencia: Boolean(pet.deficiencia),
+        descricaoDeficiencia: pet.descricaoDeficiencia || "",
       });
       substituir(atualizado);
       salvarPosicao(pet.id, { x: 50, y: 50 });
@@ -198,7 +202,13 @@ export default function MeusPets() {
     pet.idade && formatarIdade(pet.idade), pet.porte && `Porte ${PORTE[pet.porte]?.toLowerCase() || pet.porte}`,
   ].filter(Boolean).join(" · ") : "";
 
-  if (carregando) return <div className={styles.pagina}><p>Carregando seus pets...</p></div>;
+  if (carregando) {
+    return (
+      <div className={styles.pagina}>
+        <Carregamento titulo="Carregando seus pets" descricao="Consultando prontuários, vacinas e exames..." />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.pagina}>
@@ -294,8 +304,15 @@ export default function MeusPets() {
                   <div className={styles.cartaoBranco}>
                     <p><strong>Microchip:</strong> {pet.microchip || "Não informado"}</p>
                     <p><strong>Peso:</strong> {pet.peso || "Não informado"}</p>
+                    {pet.corPelagem && <p><strong>Cores e pelagem:</strong> {pet.corPelagem}</p>}
                     <p><strong>Castrado:</strong> {pet.castrado}</p>
                     <p><strong>Vacinado:</strong> {pet.vacinado ? "Sim" : "Não"} · <strong>Vermifugado:</strong> {pet.vermifugado ? "Sim" : "Não"}</p>
+                    {pet.deficiencia && (
+                      <p>
+                        <strong>Deficiência:</strong>{" "}
+                        {pet.descricaoDeficiencia || "Sim (sem detalhes adicionais)"}
+                      </p>
+                    )}
                   </div>
                   <div className={styles.cartaoBranco}>
                     <strong>Alergias:</strong><p className={styles.textoMenor}>{pet.alergias || "Nenhuma informação registrada"}</p>

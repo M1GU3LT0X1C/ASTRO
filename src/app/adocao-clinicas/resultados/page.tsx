@@ -52,6 +52,7 @@ type Item = {
   vacinacao?: string;
   vermifugacao?: string;
   cuidados?: string;
+  deficiencia?: string;
   personalidade?: string[];
   convivencia?: string[];
   href?: string;
@@ -65,9 +66,9 @@ type Item = {
 
 const grupos: GrupoFiltro[] = [
   {
-    id: "porte",
-    titulo: "Porte",
-    opcoes: ["Pequeno", "Médio", "Grande"],
+    id: "especie",
+    titulo: "Espécie",
+    opcoes: ["Canino", "Felino"],
   },
   {
     id: "sexo",
@@ -75,9 +76,9 @@ const grupos: GrupoFiltro[] = [
     opcoes: ["Macho", "Fêmea"],
   },
   {
-    id: "especie",
-    titulo: "Espécie",
-    opcoes: ["Canino", "Felino"],
+    id: "porte",
+    titulo: "Porte",
+    opcoes: ["Pequeno", "Médio", "Grande"],
   },
   {
     id: "saude",
@@ -87,6 +88,7 @@ const grupos: GrupoFiltro[] = [
       "Vacinado(a)",
       "Vermifugado(a)",
       "Precisa de cuidados especiais",
+      "Possui deficiência",
     ],
   },
   {
@@ -146,6 +148,7 @@ function animalParaItem(pet: AnimalTela): Item {
     vacinacao: pet.vacinado ? "Vacinado(a)" : undefined,
     vermifugacao: pet.vermifugado ? "Vermifugado(a)" : undefined,
     cuidados: pet.cuidados_especiais ? "Precisa de cuidados especiais" : undefined,
+    deficiencia: pet.deficiencia ? "Possui deficiência" : undefined,
     personalidade: pet.temperamentos.map((t) => TEMPERAMENTOS[t] || t),
     convivencia: pet.convivencia.map((c) => CONVIVENCIAS[c] || c),
     href: `/adocao-clinicas/pet/${pet.id}`,
@@ -410,6 +413,7 @@ function ResultadosConteudo() {
       "Vermifugado(a)": "vermifugacao",
       "Precisa de cuidados especiais":
         "cuidados",
+      "Possui deficiência": "deficiencia",
     };
 
     const resultado = itens.filter((item) => {

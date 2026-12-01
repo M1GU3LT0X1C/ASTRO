@@ -107,14 +107,11 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
 
   function fazerBusca() {
     const termo = busca.trim();
-    const destino = pathname.startsWith("/dashboard-explorador/clinicas")
-      ? "/dashboard-explorador/clinicas"
-      : "/dashboard-explorador/explorar";
     if (!termo) {
-      router.push(destino);
+      router.push("/dashboard-explorador/explorar");
       return;
     }
-    router.push(`${destino}?busca=${encodeURIComponent(termo)}`);
+    router.push(`/dashboard-explorador/explorar?busca=${encodeURIComponent(termo)}`);
   }
 
   return (

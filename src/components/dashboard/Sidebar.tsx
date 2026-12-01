@@ -12,7 +12,7 @@ const menu = [
   { label: "Painel", href: "/dashboard", icon: "/painel-vetor.png" },
   { label: "Meus Pets", href: "/dashboard/meus-pets", icon: "/gato-meuspets.png" },
   { label: "Novo Pet", href: "/dashboard/novo", icon: "/mais-novo-pet.png" },
-  { label: "Estações & Clínicas", href: "/dashboard/clinicas", icon: "/ver-estacao.svg" },
+  { label: "Clínicas", href: "/dashboard/clinicas", icon: "/ver-estacao.svg" },
   { label: "Adoções", href: "/dashboard/adocoes", icon: "/adocaos.svg" },
   { label: "Recompensas", href: "/dashboard/recompensas", icon: "/recompensa.png" },
   { label: "Métricas", href: "/dashboard/metricas", icon: "/metricas.png" },

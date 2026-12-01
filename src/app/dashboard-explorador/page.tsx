@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PawPrint, CalendarDays } from "lucide-react";
 import { listarPetsTutor, type PetExplorador } from "@/lib/explorador";
 import { horaCurta, listarAgenda, proximosCompromissos, type Compromisso } from "@/lib/painel";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./Painel.module.css";
 
 const acoes = [
@@ -51,7 +52,7 @@ export default function DashboardExploradorPage() {
         <section className={styles.cardSaude}>
           <h2>Saúde dos meus pets</h2>
           <div className={styles.conteudoSaude}>
-            {!carregou ? <p>Carregando...</p> : pets.length === 0 ? (
+            {!carregou ? <Carregamento compacto titulo="Carregando seus pets" descricao="Consultando prontuários e vacinas..." /> : pets.length === 0 ? (
               <div className={styles.estadoVazio}><PawPrint size={34} /><strong>Nenhum pet cadastrado</strong><p>Cadastre seu pet para começar a acompanhar suas informações de saúde.</p></div>
             ) : (
               <div className={styles.listaDinamica}>
@@ -70,7 +71,7 @@ export default function DashboardExploradorPage() {
         <section className={styles.cardCompromisso}>
           <h2>Próximo compromisso</h2>
           <div className={styles.conteudoCompromisso}>
-            {!carregou ? <p>Carregando...</p> : proximos.length === 0 ? (
+            {!carregou ? <Carregamento compacto titulo="Carregando agenda" descricao="Buscando seus próximos compromissos..." /> : proximos.length === 0 ? (
               <div className={styles.estadoVazio}><CalendarDays size={34} /><strong>Nenhum compromisso agendado</strong><p>Seus próximos atendimentos aparecerão aqui quando forem cadastrados.</p></div>
             ) : (
               <div className={styles.listaDinamica}>

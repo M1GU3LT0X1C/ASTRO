@@ -15,12 +15,14 @@ import {
   type Cupom,
   type EstadoRecompensas,
 } from "@/lib/painel";
+import { acordarServidor } from "@/lib/api";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./Recompensas.module.css";
 
 type Perfil = "ong" | "explorador";
 type StatusMissao = { cumprida: boolean; motivo: string };
 
-const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 const MISSOES = [
   {
@@ -49,12 +51,12 @@ const MISSOES = [
   },
 ];
 
-// Converte getDay() (0=Dom..6=Sáb) para índice da grade (0=Seg..5=Sáb, 6=Dom)
+// Índice da grade semanal: 0=Dom .. 6=Sáb (mesmo padrão de Date.getDay())
 function indiceDiaSemana(data: Date): number {
-  return (data.getDay() + 6) % 7;
+  return data.getDay();
 }
 
-// check-ins da semana (datas yyyy-mm-dd vindas do back) -> dias exibidos (Seg a Dom)
+// check-ins da semana (datas yyyy-mm-dd vindas do back) -> dias exibidos (Dom a Sáb)
 function diasComCheckin(datas: string[]): Record<string, boolean> {
   return Object.fromEntries(
     datas.map((data) => [DIAS[indiceDiaSemana(new Date(`${data}T12:00:00`))] ?? data, true])
@@ -63,24 +65,34 @@ function diasComCheckin(datas: string[]): Record<string, boolean> {
 
 export default function Recompensas({ perfil }: { perfil: Perfil }) {
   const [estado, setEstado] = useState<EstadoRecompensas | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erroCarga, setErroCarga] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [processando, setProcessando] = useState(false);
   const [mostrarCupons, setMostrarCupons] = useState(true);
-  const [hoje, setHoje] = useState(-1);
+  const [hoje, setHoje] = useState(() => indiceDiaSemana(new Date()));
   const [aviso, setAviso] = useState("");
   const [progressoMissoes, setProgressoMissoes] = useState<Record<string, StatusMissao>>({});
 
   useEffect(() => {
     let ativo = true;
+    acordarServidor();
 
     async function carregarTudo() {
       try {
         const dados = await buscarRecompensas();
         if (!ativo) return;
+        setErroCarga(false);
         setEstado(dados);
         const dataRef = dados.hoje ? new Date(`${dados.hoje}T12:00:00`) : new Date();
         setHoje(indiceDiaSemana(dataRef));
       } catch {
-        if (ativo) setAviso("Não foi possível carregar seus pontos. Tente novamente em instantes.");
+        if (ativo) {
+          setErroCarga(true);
+          setAviso("Não foi possível carregar seus pontos do servidor. Tente novamente em instantes.");
+        }
+      } finally {
+        if (ativo) setCarregando(false);
       }
 
       // Verifica no back/estado real da conta quais missões o usuário realmente cumpriu
@@ -146,12 +158,16 @@ export default function Recompensas({ perfil }: { perfil: Perfil }) {
     return () => {
       ativo = false;
     };
-  }, [perfil]);
+  }, [perfil, tentativa]);
 
   const carregado = estado !== null;
+  const checksSemana = diasComCheckin(estado?.checkinsSemana ?? []);
+  if (estado?.checkinHoje && hoje >= 0 && DIAS[hoje]) {
+    checksSemana[DIAS[hoje]] = true;
+  }
   const dados = {
     pontos: estado?.pontos ?? 0,
-    checks: diasComCheckin(estado?.checkinsSemana ?? []),
+    checks: checksSemana,
     tarefas: Object.fromEntries((estado?.tarefas ?? []).map((t) => [t, true])) as Record<string, boolean>,
   };
 
@@ -225,6 +241,32 @@ export default function Recompensas({ perfil }: { perfil: Perfil }) {
           <div className={styles.subtitulo}>pontos acumulados</div>
           <p className={styles.validade}>Os pontos vencem em 60 dias conforme as regras do programa.</p>
 
+          {carregando && (
+            <Carregamento
+              compacto
+              titulo="Sincronizando seus pontos"
+              descricao="Consultando check-in diário e recompensas no servidor..."
+            />
+          )}
+
+          {erroCarga && !carregando && (
+            <div style={{ margin: "10px 0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 14px", borderRadius: 12, background: "#fff0f4", border: "1px solid #f5b4c8" }}>
+              <span style={{ fontSize: 12.5, color: "#9c1941", fontWeight: 600 }}>Sem conexão com o servidor de recompensas.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCarregando(true);
+                  setErroCarga(false);
+                  setAviso("");
+                  setTentativa((v) => v + 1);
+                }}
+                style={{ border: "none", borderRadius: 999, padding: "6px 12px", background: "#e63d68", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+              >
+                Tentar novamente
+              </button>
+            </div>
+          )}
+
           <h2 className={styles.tituloCheckin}>Check-in Diário</h2>
           <div className={styles.dias}>
             {DIAS.map((dia, indice) => {
@@ -248,7 +290,7 @@ export default function Recompensas({ perfil }: { perfil: Perfil }) {
           <p className={styles.dica}>
             {checkinHojeFeito
               ? "Check-in de hoje realizado! Volte amanhã para ganhar mais 10 pontos."
-              : "Check-in disponível todos os dias (segunda a domingo) — o de hoje vale 10 pontos."}
+              : "Check-in disponível todos os dias (domingo a sábado) — clique no dia de hoje para ganhar +10 pontos."}
           </p>
 
           <div className={styles.missoes} aria-label="Missões">

@@ -27,6 +27,9 @@ export type PetExplorador = {
   idade: string | null; raca: string | null; porte: string | null; sexo: string | null; especie: string | null;
   vacinado: boolean; vermifugado: boolean; cuidadosEspeciais: boolean; sobre: string | null;
   personalidade: string[]; reatividade: string[];
+  corPelagem?: string | null;
+  deficiencia?: boolean;
+  descricaoDeficiencia?: string | null;
 };
 
 /** Os campos opcionais vem do formulario completo (Novo Pet); ausentes = o back mantem o valor atual. */
@@ -35,7 +38,88 @@ export type PetExploradorForm = {
   idade?: string; raca?: string; porte?: string; sexo?: string; especie?: string;
   vacinado?: boolean; vermifugado?: boolean; cuidadosEspeciais?: boolean; sobre?: string;
   personalidade?: string[]; reatividade?: string[];
+  corPelagem?: string;
+  deficiencia?: boolean;
+  descricaoDeficiencia?: string;
 };
+
+const PREFIXO_PELAGEM = "pelagem:";
+const TAG_DEFICIENCIA = "deficiencia";
+const PREFIXO_DEFICIENCIA = "deficiencia:";
+const CHAVE_EXTRAS_TUTOR = "astro_pet_tutor_extras_v1";
+
+type ExtrasPetTutor = {
+  corPelagem?: string;
+  deficiencia?: boolean;
+  descricaoDeficiencia?: string;
+};
+
+function lerExtrasLocais(): Record<string, ExtrasPetTutor> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(CHAVE_EXTRAS_TUTOR);
+    return raw ? (JSON.parse(raw) as Record<string, ExtrasPetTutor>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function salvarExtrasLocais(petId: string, extras: ExtrasPetTutor) {
+  if (typeof window === "undefined") return;
+  try {
+    const mapa = lerExtrasLocais();
+    mapa[petId] = extras;
+    localStorage.setItem(CHAVE_EXTRAS_TUTOR, JSON.stringify(mapa));
+  } catch {
+    // ignora falha de armazenamento
+  }
+}
+
+function extrairExtrasDoPet(pet: PetExplorador): PetExplorador {
+  const listaBruta = Array.isArray(pet.reatividade) ? pet.reatividade : [];
+  const pelagemTag = listaBruta.find((t) => t.startsWith(PREFIXO_PELAGEM))?.slice(PREFIXO_PELAGEM.length) || "";
+  const defTag = listaBruta.includes(TAG_DEFICIENCIA);
+  const descDefTag = listaBruta.find((t) => t.startsWith(PREFIXO_DEFICIENCIA))?.slice(PREFIXO_DEFICIENCIA.length) || "";
+
+  const reatividadeLimpa = listaBruta.filter(
+    (t) => t !== TAG_DEFICIENCIA && !t.startsWith(PREFIXO_PELAGEM) && !t.startsWith(PREFIXO_DEFICIENCIA)
+  );
+
+  const local = lerExtrasLocais()[pet.id];
+  const corPelagem = pet.corPelagem || pelagemTag || local?.corPelagem || "";
+  const deficiencia = Boolean(pet.deficiencia || defTag || local?.deficiencia);
+  const descricaoDeficiencia = pet.descricaoDeficiencia || descDefTag || local?.descricaoDeficiencia || "";
+
+  return {
+    ...pet,
+    reatividade: reatividadeLimpa,
+    corPelagem: corPelagem || null,
+    deficiencia,
+    descricaoDeficiencia: descricaoDeficiencia || null,
+  };
+}
+
+function empacotarFormularioTutor(form: PetExploradorForm) {
+  const reatividadeBase = (form.reatividade || []).filter(
+    (t) => t !== TAG_DEFICIENCIA && !t.startsWith(PREFIXO_PELAGEM) && !t.startsWith(PREFIXO_DEFICIENCIA)
+  );
+  const tagsExtras: string[] = [
+    ...(form.corPelagem?.trim() ? [`${PREFIXO_PELAGEM}${form.corPelagem.trim()}`] : []),
+    ...(form.deficiencia
+      ? [
+          TAG_DEFICIENCIA,
+          ...(form.descricaoDeficiencia?.trim()
+            ? [`${PREFIXO_DEFICIENCIA}${form.descricaoDeficiencia.trim()}`]
+            : []),
+        ]
+      : []),
+  ];
+
+  return {
+    ...form,
+    reatividade: [...reatividadeBase, ...tagsExtras],
+  };
+}
 
 export const buscarPetTutor = async (id: string) =>
   (await listarPetsTutor()).find((p) => p.id === id) ?? null;
@@ -56,14 +140,52 @@ export function questionarioCompleto(q: Questionario | null) {
   return obrigatorias.every((campo) => !!q[campo]);
 }
 
-export const listarPetsTutor = () => api<PetExplorador[]>("/api/tutor/pets");
-export const cadastrarPetTutor = (form: PetExploradorForm) =>
-  api<PetExplorador>("/api/tutor/pets", { method: "POST", body: form });
-export const atualizarPetTutor = (id: string, form: PetExploradorForm) =>
-  api<PetExplorador>(`/api/tutor/pets/${encodeURIComponent(id)}`, { method: "PUT", body: form });
+export const listarPetsTutor = async () => {
+  const lista = await api<PetExplorador[]>("/api/tutor/pets");
+  return lista.map(extrairExtrasDoPet);
+};
+
+export const cadastrarPetTutor = async (form: PetExploradorForm) => {
+  const salvo = await api<PetExplorador>("/api/tutor/pets", {
+    method: "POST",
+    body: empacotarFormularioTutor(form),
+  });
+  salvarExtrasLocais(salvo.id, {
+    corPelagem: form.corPelagem?.trim() || "",
+    deficiencia: Boolean(form.deficiencia),
+    descricaoDeficiencia: form.deficiencia ? form.descricaoDeficiencia?.trim() || "" : "",
+  });
+  return extrairExtrasDoPet(salvo);
+};
+
+export const atualizarPetTutor = async (id: string, form: PetExploradorForm) => {
+  const salvo = await api<PetExplorador>(`/api/tutor/pets/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: empacotarFormularioTutor(form),
+  });
+  salvarExtrasLocais(salvo.id, {
+    corPelagem: form.corPelagem?.trim() || "",
+    deficiencia: Boolean(form.deficiencia),
+    descricaoDeficiencia: form.deficiencia ? form.descricaoDeficiencia?.trim() || "" : "",
+  });
+  return extrairExtrasDoPet(salvo);
+};
+
 export const excluirPetTutor = (id: string) =>
   api<void>(`/api/tutor/pets/${encodeURIComponent(id)}`, { method: "DELETE" });
-export const adicionarRegistroSaude = (petId: string, tipo: "vacina" | "exame", descricao: string) =>
-  api<PetExplorador>(`/api/tutor/pets/${encodeURIComponent(petId)}/registros`, { method: "POST", body: { tipo, descricao } });
-export const removerRegistroSaude = (petId: string, registroId: string) =>
-  api<PetExplorador>(`/api/tutor/pets/${encodeURIComponent(petId)}/registros/${encodeURIComponent(registroId)}`, { method: "DELETE" });
+
+export const adicionarRegistroSaude = async (petId: string, tipo: "vacina" | "exame", descricao: string) =>
+  extrairExtrasDoPet(
+    await api<PetExplorador>(`/api/tutor/pets/${encodeURIComponent(petId)}/registros`, {
+      method: "POST",
+      body: { tipo, descricao },
+    })
+  );
+
+export const removerRegistroSaude = async (petId: string, registroId: string) =>
+  extrairExtrasDoPet(
+    await api<PetExplorador>(
+      `/api/tutor/pets/${encodeURIComponent(petId)}/registros/${encodeURIComponent(registroId)}`,
+      { method: "DELETE" }
+    )
+  );
