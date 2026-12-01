@@ -46,12 +46,13 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
   useEffect(() => {
     let ativo = true;
 
-    setCarregando(true);
-    setErro(false);
     async function carregar() {
       try {
         const lista = await listarOngs({ tipo: "clinicas", ordem: "visitas" });
-        if (ativo) setClinicas(lista);
+        if (ativo) {
+          setErro(false);
+          setClinicas(lista);
+        }
       } catch (error) {
         console.error("[Clínicas] Falha ao carregar", error);
         if (ativo) setErro(true);
@@ -171,7 +172,18 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
         <div className={styles.painelBorda} role="alert" style={{ textAlign: "center", padding: "48px 24px" }}>
           <strong>Não foi possível carregar as clínicas</strong>
           <p>Tente novamente em instantes.</p>
-          <button type="button" className={styles.btnFiltroBox} style={{ margin: "16px auto 0" }} onClick={() => setTentativa((v) => v + 1)}>Tentar novamente</button>
+          <button
+            type="button"
+            className={styles.btnFiltroBox}
+            style={{ margin: "16px auto 0" }}
+            onClick={() => {
+              setCarregando(true);
+              setErro(false);
+              setTentativa((v) => v + 1);
+            }}
+          >
+            Tentar novamente
+          </button>
         </div>
       ) : clinicasFiltradas.length === 0 ? (
         <div

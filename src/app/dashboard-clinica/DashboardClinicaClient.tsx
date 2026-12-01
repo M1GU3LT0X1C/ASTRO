@@ -1,7 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { SidebarClinica } from "@/components/dashboard-clinica/SidebarClinica";
+import { buscarMe } from "@/lib/perfil";
 import styles from "./dashboard.module.css";
 
 export default function DashboardClinicaClient({
@@ -12,7 +14,28 @@ export default function DashboardClinicaClient({
   nomeClinica?: string;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const ocultarCabecalho = pathname === "/dashboard-clinica/cupons" || pathname === "/dashboard-clinica/metricas" || pathname === "/dashboard-clinica/servicos/novo" || pathname === "/dashboard-clinica/config" || pathname.startsWith("/dashboard-clinica/config/");
+
+  useEffect(() => {
+    let ativo = true;
+    buscarMe({ timeoutMs: 6000 })
+      .then((me) => {
+        if (!ativo) return;
+        if (!me.ong && (me.tutor || me.tipo === "EXPLORADOR")) {
+          router.replace("/dashboard-explorador");
+          return;
+        }
+        const ehClinica = me.tipo === "ESTACAO" || me.ong?.tipoPerfil === "estacao";
+        if (me.ong && !ehClinica) {
+          router.replace("/dashboard");
+        }
+      })
+      .catch(() => null);
+    return () => {
+      ativo = false;
+    };
+  }, [router]);
 
   return (
     <div className={styles.container}>

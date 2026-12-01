@@ -1,20 +1,34 @@
 "use client";
 import { formatarIdade } from "@/lib/animais";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
-import { PawPrint, Plus, Trash2, CalendarDays, Pencil } from "lucide-react";
+import { PawPrint, Plus, Trash2, CalendarDays, Pencil, Camera, Move } from "lucide-react";
 import { alerta } from "@/lib/alerta";
 import { acordarServidor } from "@/lib/api";
 import { garantirTutor } from "@/lib/perfil";
 import { CONVIVENCIAS } from "@/lib/animais";
 import {
-  adicionarRegistroSaude, excluirPetTutor, listarPetsTutor, removerRegistroSaude, type PetExplorador,
+  adicionarRegistroSaude, atualizarPetTutor, excluirPetTutor, listarPetsTutor, removerRegistroSaude, type PetExplorador,
 } from "@/lib/explorador";
+import { enviarImagemPublica } from "@/lib/upload";
 import styles from "../painel-interno.module.css";
 
 const ESPECIE: Record<string, string> = { cachorro: "Canino", gato: "Felino", outro: "Outro" };
 const PORTE: Record<string, string> = { pequeno: "Pequeno", medio: "Médio", grande: "Grande" };
 const SEXO: Record<string, string> = { macho: "Macho", femea: "Fêmea" };
+const CHAVE_POSICAO_FOTO = "astro_pet_foto_pos_v1";
+
+type PosicaoFoto = { x: number; y: number };
+
+function lerPosicoesFoto(): Record<string, PosicaoFoto> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(CHAVE_POSICAO_FOTO);
+    return raw ? (JSON.parse(raw) as Record<string, PosicaoFoto>) : {};
+  } catch {
+    return {};
+  }
+}
 
 export default function MeusPets() {
   const [pets, setPets] = useState<PetExplorador[]>([]);
@@ -22,6 +36,15 @@ export default function MeusPets() {
   const [atual, setAtual] = useState("");
   const [registro, setRegistro] = useState("");
   const [tipo, setTipo] = useState<"vacina" | "exame">("vacina");
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [ajustandoFoto, setAjustandoFoto] = useState(false);
+  const [posicoesFoto, setPosicoesFoto] = useState<Record<string, PosicaoFoto>>({});
+  const fotoInputRef = useRef<HTMLInputElement>(null);
+  const arrasteRef = useRef<{ inicioX: number; inicioY: number; baseX: number; baseY: number } | null>(null);
+
+  useEffect(() => {
+    queueMicrotask(() => setPosicoesFoto(lerPosicoesFoto()));
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -50,6 +73,87 @@ export default function MeusPets() {
 
   const pet = pets.find((p) => p.id === atual) || pets[0];
   const substituir = (atualizado: PetExplorador) => setPets((lista) => lista.map((p) => (p.id === atualizado.id ? atualizado : p)));
+  const posAtual: PosicaoFoto = (pet && posicoesFoto[pet.id]) || { x: 50, y: 50 };
+
+  function salvarPosicao(petId: string, novaPos: PosicaoFoto) {
+    setPosicoesFoto((prev) => {
+      const proximo = { ...prev, [petId]: novaPos };
+      try {
+        localStorage.setItem(CHAVE_POSICAO_FOTO, JSON.stringify(proximo));
+      } catch {
+        // ignora erro de armazenamento
+      }
+      return proximo;
+    });
+  }
+
+  function iniciarArrasteFoto(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!ajustandoFoto || !pet?.foto) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    arrasteRef.current = {
+      inicioX: e.clientX,
+      inicioY: e.clientY,
+      baseX: posAtual.x,
+      baseY: posAtual.y,
+    };
+  }
+
+  function moverArrasteFoto(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!ajustandoFoto || !arrasteRef.current || !pet) return;
+    const dx = e.clientX - arrasteRef.current.inicioX;
+    const dy = e.clientY - arrasteRef.current.inicioY;
+    const x = Math.max(0, Math.min(100, Math.round(arrasteRef.current.baseX - dx * 0.45)));
+    const y = Math.max(0, Math.min(100, Math.round(arrasteRef.current.baseY - dy * 0.45)));
+    salvarPosicao(pet.id, { x, y });
+  }
+
+  function encerrarArrasteFoto() {
+    arrasteRef.current = null;
+  }
+
+  async function trocarFotoPet(file?: File) {
+    if (!file || !pet) return;
+    if (!file.type.startsWith("image/")) {
+      alerta.aviso("Arquivo inválido", "Selecione uma imagem.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      alerta.aviso("Imagem muito grande", "Use uma foto de até 4 MB.");
+      return;
+    }
+    setEnviandoFoto(true);
+    try {
+      const fotoUrl = await enviarImagemPublica(file, "pets-tutor");
+      const atualizado = await atualizarPetTutor(pet.id, {
+        nome: pet.nome,
+        microchip: pet.microchip || "",
+        peso: pet.peso || "",
+        castrado: pet.castrado,
+        alergias: pet.alergias || "",
+        condicao: pet.condicao || "",
+        fotoUrl,
+        idade: pet.idade || undefined,
+        raca: pet.raca || undefined,
+        porte: pet.porte || undefined,
+        sexo: pet.sexo || undefined,
+        especie: pet.especie || undefined,
+        vacinado: pet.vacinado,
+        vermifugado: pet.vermifugado,
+        cuidadosEspeciais: pet.cuidadosEspeciais,
+        sobre: pet.sobre || undefined,
+        personalidade: pet.personalidade,
+        reatividade: pet.reatividade,
+      });
+      substituir(atualizado);
+      salvarPosicao(pet.id, { x: 50, y: 50 });
+      alerta.sucesso("Foto atualizada!", "A nova foto já está salva no prontuário.");
+    } catch (e) {
+      alerta.erro("Não foi possível atualizar a foto", e instanceof Error ? e.message : undefined);
+    } finally {
+      setEnviandoFoto(false);
+      if (fotoInputRef.current) fotoInputRef.current.value = "";
+    }
+  }
 
   async function registrar(e: FormEvent) {
     e.preventDefault();
@@ -116,9 +220,76 @@ export default function MeusPets() {
           {pet && (
             <div className={styles.grid}>
               <section className={styles.cartao}>
-                <div className={styles.foto}>{pet.foto ? <img src={pet.foto} alt={pet.nome} /> : <PawPrint size={44} />}</div>
-                <h2>{pet.nome}</h2>
-                {resumo && <p className={styles.textoMenor}>{resumo}</p>}
+                <div
+                  className={`${styles.foto} ${ajustandoFoto && pet.foto ? styles.fotoAjustando : ""}`}
+                  onPointerDown={iniciarArrasteFoto}
+                  onPointerMove={moverArrasteFoto}
+                  onPointerUp={encerrarArrasteFoto}
+                  onPointerCancel={encerrarArrasteFoto}
+                >
+                  {pet.foto ? (
+                    <img
+                      src={pet.foto}
+                      alt={pet.nome}
+                      draggable={false}
+                      style={{ objectPosition: `${posAtual.x}% ${posAtual.y}%` }}
+                    />
+                  ) : (
+                    <PawPrint size={48} />
+                  )}
+
+                  <input
+                    ref={fotoInputRef}
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => trocarFotoPet(e.target.files?.[0])}
+                  />
+
+                  <div className={styles.fotoControles}>
+                    <button
+                      type="button"
+                      className={styles.fotoAcaoBtn}
+                      disabled={enviandoFoto}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fotoInputRef.current?.click();
+                      }}
+                    >
+                      <Camera size={14} />
+                      <span>{enviandoFoto ? "Salvando..." : "Alterar foto"}</span>
+                    </button>
+
+                    {pet.foto && (
+                      <button
+                        type="button"
+                        className={`${styles.fotoAcaoBtn} ${ajustandoFoto ? styles.fotoAcaoAtiva : ""}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAjustandoFoto((v) => !v);
+                        }}
+                      >
+                        <Move size={14} />
+                        <span>{ajustandoFoto ? "Concluir ajuste" : "Ajustar posição"}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {ajustandoFoto && pet.foto && (
+                    <span className={styles.fotoDicaArraste}>
+                      Arraste a foto para enquadrar
+                    </span>
+                  )}
+                </div>
+
+                <div className={styles.petCabecalho}>
+                  <h2 className={styles.petNomePill}>
+                    <PawPrint size={15} aria-hidden="true" />
+                    <span>{pet.nome}</span>
+                  </h2>
+                  {resumo && <p className={styles.petResumo}>{resumo}</p>}
+                </div>
+
                 <div className={styles.lista}>
                   <div className={styles.cartaoBranco}>
                     <p><strong>Microchip:</strong> {pet.microchip || "Não informado"}</p>
@@ -138,10 +309,29 @@ export default function MeusPets() {
                     </div>
                   )}
                 </div>
-                <div className={styles.linha} style={{ marginTop: 16 }}>
-                  <Link className={styles.botao} href="/dashboard-explorador/agenda">Agendar atendimento</Link>
-                  <Link className={styles.botaoSecundario} href={`/dashboard-explorador/novo?id=${pet.id}`} aria-label={`Editar ${pet.nome}`}><Pencil size={15} /></Link>
-                  <button className={styles.botaoSecundario} onClick={excluir} aria-label={`Excluir ${pet.nome}`}><Trash2 size={15} /></button>
+
+                <div className={styles.acoesPetCard}>
+                  <Link className={`${styles.botao} ${styles.botaoAgendar}`} href="/dashboard-explorador/agenda">
+                    <CalendarDays size={15} />
+                    <span>Agendar atendimento</span>
+                  </Link>
+                  <div className={styles.acoesSecundariasPet}>
+                    <Link
+                      className={styles.botaoAcaoTexto}
+                      href={`/dashboard-explorador/novo?id=${pet.id}`}
+                    >
+                      <Pencil size={15} />
+                      <span>Editar pet</span>
+                    </Link>
+                    <button
+                      type="button"
+                      className={`${styles.botaoAcaoTexto} ${styles.botaoPerigoTexto}`}
+                      onClick={excluir}
+                    >
+                      <Trash2 size={15} />
+                      <span>Excluir pet</span>
+                    </button>
+                  </div>
                 </div>
               </section>
               <section className={`${styles.cartao} ${styles.cartaoLilás}`}>

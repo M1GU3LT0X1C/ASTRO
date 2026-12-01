@@ -270,9 +270,16 @@ export function Cadastro() {
 
     let ativo = true;
 
-    fetch(`https://brasilapi.com.br/api/cnpj/v1/${digitos}`)
+    fetch(`https://brasilapi.com.br/api/cnpj/v1/${digitos}`, {
+      signal: AbortSignal.timeout(5000),
+    })
       .then(async (res) => {
-        if (!res.ok) throw new Error("CNPJ não localizado na base da Receita Federal.");
+        if (res.status === 404) {
+          throw new Error("NOT_FOUND");
+        }
+        if (!res.ok) {
+          throw new Error("UNAVAILABLE");
+        }
         return res.json();
       })
       .then((dados) => {
@@ -301,11 +308,19 @@ export function Cadastro() {
           setCrmvUf(dados.uf);
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (!ativo) return;
+        if (err instanceof Error && err.message === "NOT_FOUND") {
+          setStatusCnpjApi({
+            estado: "erro",
+            mensagem: "✕ CNPJ não encontrado na Receita Federal. Verifique os números digitados.",
+          });
+          return;
+        }
+        // Se a BrasilAPI estiver lenta/indisponível, não trava o cadastro de um CNPJ matematicamente válido
         setStatusCnpjApi({
-          estado: "erro",
-          mensagem: "✕ CNPJ não encontrado na Receita Federal. Verifique os números digitados.",
+          estado: "ok",
+          mensagem: "✓ CNPJ válido (consulta externa temporariamente indisponível)",
         });
       });
 
@@ -323,9 +338,12 @@ export function Cadastro() {
 
     let ativo = true;
 
-    fetch(`https://brasilapi.com.br/api/cep/v1/${digitos}`)
+    fetch(`https://brasilapi.com.br/api/cep/v1/${digitos}`, {
+      signal: AbortSignal.timeout(5000),
+    })
       .then(async (res) => {
-        if (!res.ok) throw new Error("CEP não encontrado");
+        if (res.status === 404) throw new Error("NOT_FOUND");
+        if (!res.ok) throw new Error("UNAVAILABLE");
         return res.json();
       })
       .then((dados) => {
@@ -338,11 +356,18 @@ export function Cadastro() {
           mensagem: `✓ CEP válido: ${local}`,
         });
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (!ativo) return;
+        if (err instanceof Error && err.message === "NOT_FOUND") {
+          setStatusCepApi({
+            estado: "erro",
+            mensagem: "✕ CEP não encontrado. Confira os 8 dígitos.",
+          });
+          return;
+        }
         setStatusCepApi({
-          estado: "erro",
-          mensagem: "✕ CEP não encontrado. Confira os 8 dígitos.",
+          estado: "ok",
+          mensagem: "✓ CEP preenchido",
         });
       });
 
@@ -382,8 +407,7 @@ export function Cadastro() {
 
   const docOk =
     docValidoMatematicamente &&
-    statusCnpjApi.estado !== "erro" &&
-    statusCnpjApi.estado !== "loading";
+    statusCnpjApi.estado !== "erro";
 
   const crmvOk = !isEstacao || (Boolean(crmvUf) && validarNumeroCRMV(crmvNumero));
   const cepOk = cep.replace(/\D/g, "").length === 8 && statusCepApi.estado !== "erro";
@@ -523,6 +547,7 @@ export function Cadastro() {
       if (authData.user && authData.user.identities?.length === 0) throw new EmailJaCadastradoError();
       if (!authData.user) throw new Error("Erro ao criar usuário");
 
+      localStorage.setItem("ultimo_user_id", authData.user.id);
       localStorage.setItem("tipo_usuario", perfilSelecionado);
       localStorage.setItem("pessoa_nome", nome.trim());
       if (ehOng) localStorage.setItem("ong_nome", nome.trim());
@@ -535,13 +560,14 @@ export function Cadastro() {
         return;
       }
 
+      // O trigger do banco já cria o perfil no signUp; dispara o reforço em segundo plano sem travar o redirecionamento (evita espera de até 150s com o Render acordando).
       if (ehOng) {
-        await garantirOng(nome.trim() || "Minha ONG", perfilSelecionado).catch(() => null);
+        void garantirOng(nome.trim() || "Minha ONG", perfilSelecionado, { timeoutMs: 8000 }).catch(() => null);
       } else {
-        await garantirTutor(nome.trim() || "Explorador").catch(() => null);
+        void garantirTutor(nome.trim() || "Explorador", { timeoutMs: 8000 }).catch(() => null);
       }
 
-      router.push(
+      router.replace(
         perfilSelecionado === "estacao"
           ? "/dashboard-clinica"
           : ehOng

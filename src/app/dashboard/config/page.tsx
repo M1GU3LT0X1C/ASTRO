@@ -62,6 +62,7 @@ export default function Page() {
   const [integracaoEditando, setIntegracaoEditando] = useState<string | null>(null);
   const [integracaoValor, setIntegracaoValor] = useState("");
   const [integracaoAviso, setIntegracaoAviso] = useState("");
+  const [ehGuardiao, setEhGuardiao] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -69,6 +70,9 @@ export default function Page() {
       try {
         const rascunhos = localStorage.getItem(CHAVE_CONVITES);
         if (rascunhos && ativo) setConvites(JSON.parse(rascunhos));
+        if (localStorage.getItem("tipo_usuario") === "guardiao" && ativo) {
+          setEhGuardiao(true);
+        }
       } catch { /* armazenamento indisponivel */ }
     });
 
@@ -130,6 +134,9 @@ export default function Page() {
 
       setFalhaCarga(false);
       setOng(dadosOng);
+      if (dadosOng.tipoPerfil) {
+        setEhGuardiao(dadosOng.tipoPerfil === "guardiao");
+      }
       setSettings({
         ...initial,
         ...preferencias,
@@ -298,7 +305,7 @@ export default function Page() {
     try {
       await salvarNaOng(novos);
       setSettings(novos);
-      setIntegracaoAviso(`${canal.nome} salvo no perfil da ONG.`);
+      setIntegracaoAviso(`${canal.nome} salvo no perfil${ehGuardiao ? " do Guardião" : " da ONG"}.`);
       setIntegracaoEditando(null);
     } catch (error) {
       alerta.erro("Não foi possível salvar", error instanceof Error ? error.message : undefined);
@@ -307,7 +314,7 @@ export default function Page() {
   const sections: { id: Section; title: string }[] = [
     { id: "seguranca", title: "Conta & Segurança" },
     { id: "preferencias", title: "Preferências" },
-    { id: "colaboradores", title: "Convidar colaboradores" },
+    ...(!ehGuardiao ? [{ id: "colaboradores" as const, title: "Convidar colaboradores" }] : []),
     { id: "integracoes", title: "Integrações e canais externos" },
     { id: "adocao", title: "Critérios & Formulários de Adoção" },
   ];

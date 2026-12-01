@@ -71,7 +71,7 @@ export default function MinhasAdocoes() {
           <h1>Minhas adoções</h1>
           <p>Acompanhe suas solicitações e o andamento de cada adoção.</p>
         </div>
-        <Link href="/adocao-clinicas" className={styles.encontrar}>Encontrar pets</Link>
+        <Link href="/dashboard-explorador/explorar?aba=pets" className={styles.encontrar}>Encontrar pets</Link>
       </header>
 
       {!carregado ? (
@@ -81,7 +81,7 @@ export default function MinhasAdocoes() {
           <PawPrint size={42} aria-hidden="true" />
           <h2>Nenhuma solicitação de adoção</h2>
           <p>Você ainda não possui solicitações de adoção.</p>
-          <Link href="/adocao-clinicas" className={styles.encontrar}>Conhecer pets disponíveis</Link>
+          <Link href="/dashboard-explorador/explorar?aba=pets" className={styles.encontrar}>Conhecer pets disponíveis</Link>
         </section>
       ) : (
         <>
