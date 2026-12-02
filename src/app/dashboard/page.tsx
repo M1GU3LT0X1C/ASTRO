@@ -6,6 +6,7 @@ import { listarMeusAnimais, type AnimalTela } from "@/lib/animais";
 import { buscarMe, garantirOng } from "@/lib/perfil";
 import { buscarMetricas, type Metricas } from "@/lib/ong";
 import { horaCurta, listarAgenda, proximosCompromissos, type Compromisso } from "@/lib/painel";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./Painel.module.css";
 
 export default function DashboardPage() {
@@ -134,7 +135,9 @@ export default function DashboardPage() {
       </div>
       <div className={styles.petsGrid}>
         {loading ? (
-          <div className={styles.vazio}><p>Carregando seus pets...</p></div>
+          <div className={styles.vazio}>
+            <Carregamento compacto titulo="Buscando seus Astros" descricao="Carregando pets cadastrados na sua órbita..." />
+          </div>
         ) : erroPets ? (
           <div className={styles.vazio} role="alert"><p>Não foi possível carregar seus Astros.</p><button type="button" className={styles.btnTentarNovamente} onClick={() => { setErroPets(false); setLoading(true); setTentativa(n => n + 1); }}>Tentar novamente</button></div>
         ) : animais.length===0? (

@@ -22,6 +22,7 @@ import {
   listarFavoritos,
   removerFavorito,
 } from "@/lib/painel";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./ClinicasCompra.module.css";
 
 interface ProcurarClinicasViewProps {
@@ -34,6 +35,7 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
   const termoUrl = searchParams.get("busca") || "";
 
   const [clinicas, setClinicas] = useState<Ong[]>([]);
+  const [buscaLocal, setBuscaLocal] = useState(termoUrl);
   const [carregando, setCarregando] = useState(true);
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [erro, setErro] = useState(false);
@@ -82,7 +84,7 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
   }
 
   const clinicasFiltradas = useMemo(() => {
-    const termo = termoUrl.trim().toLowerCase();
+    const termo = (buscaLocal || termoUrl).trim().toLowerCase();
     const filtradas = clinicas.filter((clinica) => {
       if (termo) {
         const nome = (clinica.nomeOrganizacao || "").toLowerCase();
@@ -102,10 +104,40 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
         );
       return 0;
     });
-  }, [clinicas, termoUrl, ordenacao]);
+  }, [clinicas, buscaLocal, termoUrl, ordenacao]);
 
   return (
     <div className={styles.wrapper} data-node-id="1238:2050">
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#160877" }}>
+            Clínicas Parceiras
+          </h1>
+          <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#625a80" }}>
+            Encontre clínicas veterinárias parceiras para atendimentos, exames e cupons.
+          </p>
+        </div>
+        <input
+          type="search"
+          value={buscaLocal}
+          onChange={(e) => setBuscaLocal(e.target.value)}
+          placeholder="Buscar clínica por nome, bairro ou cidade..."
+          aria-label="Buscar clínica por nome, bairro ou cidade"
+          style={{
+            minWidth: 260,
+            flex: "0 1 340px",
+            height: 43,
+            padding: "0 16px",
+            borderRadius: 999,
+            border: "1.5px solid #d5d0e6",
+            background: "#f6f4fc",
+            color: "#160877",
+            fontSize: 13,
+            outline: "none",
+          }}
+        />
+      </div>
+
       <div className={styles.barraControles}>
         <div className={styles.esquerdaControles}>
           <button
@@ -123,8 +155,13 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
           <button
             type="button"
             className={styles.btnLimparFiltro}
-            disabled={!termoUrl}
-            onClick={() => { const url = new URL(window.location.href); url.searchParams.delete("busca"); router.replace(url.pathname + url.search); }}
+            disabled={!termoUrl && !buscaLocal.trim()}
+            onClick={() => {
+              setBuscaLocal("");
+              const url = new URL(window.location.href);
+              url.searchParams.delete("busca");
+              router.replace(url.pathname + url.search);
+            }}
           >
             Limpar Filtro
           </button>
@@ -135,7 +172,7 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
             className={styles.ordenarSelect}
             value={ordenacao}
             onChange={(e) => setOrdenacao(e.target.value as typeof ordenacao)}
-            aria-label="Ordenar estações e clínicas"
+            aria-label="Ordenar clínicas"
           >
             <option value="padrao">Mais visitadas</option>
             <option value="avaliacao">Melhor avaliação</option>
@@ -160,14 +197,10 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
       )}
 
       {carregando ? (
-        <div
-          className={styles.painelBorda}
-          style={{ textAlign: "center", padding: "48px 24px" }}
-        >
-          <p style={{ margin: 0, color: "#555" }}>
-            Carregando estações e clínicas...
-          </p>
-        </div>
+        <Carregamento
+          titulo="Buscando clínicas parceiras"
+          descricao="Consultando as clínicas disponíveis na sua região..."
+        />
       ) : erro ? (
         <div className={styles.painelBorda} role="alert" style={{ textAlign: "center", padding: "48px 24px" }}>
           <strong>Não foi possível carregar as clínicas</strong>

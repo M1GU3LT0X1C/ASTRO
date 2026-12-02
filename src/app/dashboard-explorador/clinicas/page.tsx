@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { ProcurarClinicasView } from "@/components/clinicas-compra/ProcurarClinicasView";
+import { ExplorarProximosView } from "@/components/dashboard-explorador/ExplorarProximosView";
+import Carregamento from "@/components/carregamento/Carregamento";
 
 export default function ProcurarClinicasExploradorPage() {
   return (
-    <Suspense fallback={<p>Carregando clínicas...</p>}>
-      <ProcurarClinicasView basePath="/dashboard-explorador" />
+    <Suspense fallback={<Carregamento titulo="Carregando clínicas" descricao="Buscando clínicas parceiras na sua região..." />}>
+      <ExplorarProximosView abaPadrao="clinicas" />
     </Suspense>
   );
 }

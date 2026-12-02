@@ -6,6 +6,7 @@ import { alerta } from "@/lib/alerta";
 import { acordarServidor } from "@/lib/api";
 import { garantirTutor } from "@/lib/perfil";
 import { listarFavoritos, removerFavorito, type Favorito } from "@/lib/painel";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "../painel-interno.module.css";
 
 export default function Favoritos() {
@@ -57,7 +58,7 @@ export default function Favoritos() {
         <button className={aba === "pet" ? styles.botao : styles.botaoSecundario} onClick={() => setAba("pet")}>Pets favoritos</button>
         <button className={aba === "ong" ? styles.botao : styles.botaoSecundario} onClick={() => setAba("ong")}>ONGs e clínicas favoritas</button>
       </div>
-      {carregando ? <p>Carregando favoritos...</p> : filtrados.length ? (
+      {carregando ? <Carregamento titulo="Carregando seus favoritos" descricao="Buscando pets, ONGs e clínicas salvos..." /> : filtrados.length ? (
         <div className={styles.grid}>
           {filtrados.map((i) => (
             <article className={styles.cartaoBranco} key={`${i.tipo}-${i.alvoId}`}>

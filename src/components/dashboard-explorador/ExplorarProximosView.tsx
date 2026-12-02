@@ -30,6 +30,7 @@ import {
 } from "@/lib/painel";
 import { alternarClinicaFavorita } from "@/lib/clinicasCarrinho";
 import { acordarServidor } from "@/lib/api";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./ExplorarProximosView.module.css";
 
 type CategoriaFiltro =
@@ -46,8 +47,8 @@ type AbaVisualizacao = "todos" | "pets" | "bases" | "clinicas";
 
 const GRUPOS_FILTRO: { id: CategoriaFiltro; titulo: string; opcoes: string[] }[] = [
   { id: "especie", titulo: "Espécie", opcoes: ["Canino", "Felino"] },
-  { id: "porte", titulo: "Porte", opcoes: ["Pequeno", "Médio", "Grande"] },
   { id: "sexo", titulo: "Sexo", opcoes: ["Macho", "Fêmea"] },
+  { id: "porte", titulo: "Porte", opcoes: ["Pequeno", "Médio", "Grande"] },
   {
     id: "saude",
     titulo: "Saúde e Cuidados",
@@ -56,6 +57,7 @@ const GRUPOS_FILTRO: { id: CategoriaFiltro; titulo: string; opcoes: string[] }[]
       "Vacinado(a)",
       "Vermifugado(a)",
       "Cuidados especiais",
+      "Possui deficiência",
     ],
   },
   {
@@ -120,11 +122,11 @@ const CAPACIDADE_ROTULO: Record<string, string> = {
 
 const STORAGE_ENDERECO = "astro_explorar_endereco";
 
-export function ExplorarProximosView() {
+export function ExplorarProximosView({ abaPadrao = "todos" }: { abaPadrao?: AbaVisualizacao } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const termoUrl = searchParams.get("busca") || "";
-  const abaInicial = (searchParams.get("aba") as AbaVisualizacao | null) || "todos";
+  const abaInicial = (searchParams.get("aba") as AbaVisualizacao | null) || abaPadrao;
 
   const [aba, setAba] = useState<AbaVisualizacao>(
     ["todos", "pets", "bases", "clinicas"].includes(abaInicial) ? abaInicial : "todos"
@@ -343,6 +345,7 @@ export function ExplorarProximosView() {
         if (pet.vacinado) saudePet.push("Vacinado(a)");
         if (pet.vermifugado) saudePet.push("Vermifugado(a)");
         if (pet.cuidados_especiais) saudePet.push("Cuidados especiais");
+        if (pet.deficiencia) saudePet.push("Possui deficiência");
         if (!filtros.saude.every((item) => saudePet.includes(item))) return false;
       }
       if (filtros.personalidade.length > 0) {
@@ -625,11 +628,10 @@ export function ExplorarProximosView() {
 
       {/* CONTEÚDO PRINCIPAL */}
       {carregando ? (
-        <div className={styles.estadoBox} role="status">
-          <PawPrint size={34} color="#ef3869" />
-          <strong>Buscando Astros, ONGs e clínicas na sua órbita...</strong>
-          <p>Aguarde um instante enquanto carregamos os resultados.</p>
-        </div>
+        <Carregamento
+          titulo="Mapeando sua órbita"
+          descricao="Buscando Astros para adoção, ONGs e clínicas perto de você..."
+        />
       ) : erro ? (
         <div className={styles.estadoBox} role="alert">
           <strong>Não foi possível carregar os resultados</strong>

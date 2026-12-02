@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import { alerta } from "@/lib/alerta";
-import { definirLogo } from "@/lib/perfil";
-import { buscarMinhaOng, salvarMinhaOng, type StatusVagas } from "@/lib/ong";
+import { acordarServidor } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { buscarMe, definirLogo, garantirOng } from "@/lib/perfil";
+import { buscarMinhaOng, salvarMinhaOng, type Ong, type StatusVagas } from "@/lib/ong";
 import { enviarImagemPublica, validarImagem } from "@/lib/upload";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./Perfil.module.css";
 
 type Contatos = { whatsappContato: string; instagram: string };
@@ -17,6 +21,7 @@ const OPCOES_VAGAS: { valor: StatusVagas; texto: string }[] = [
 ];
 
 export default function PerfilOngPage() {
+  const router = useRouter();
   const [foto, setFoto] = useState("");
   const [capa, setCapa] = useState("");
   const [nome, setNome] = useState("");
@@ -35,21 +40,63 @@ export default function PerfilOngPage() {
   const [salvando, setSalvando] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [falhaCarga, setFalhaCarga] = useState(false);
+  const [erroMensagem, setErroMensagem] = useState("");
+  const [tentativa, setTentativa] = useState(0);
   const [salvo, setSalvo] = useState(false);
   const [ehGuardiao, setEhGuardiao] = useState(false);
 
   const inputCapaRef = useRef<HTMLInputElement>(null);
   const inputFotoRef = useRef<HTMLInputElement>(null);
 
-  // Carrega o perfil salvo no back-end.
+  // Carrega o perfil salvo no back-end (com fallback para garantir criação da ONG/Guardião se ainda não existir).
   useEffect(() => {
+    let ativo = true;
+    acordarServidor();
+
     const fotoCache = typeof window !== "undefined" ? localStorage.getItem("ong_foto") || "" : "";
     const tipoLocal = typeof window !== "undefined" ? localStorage.getItem("tipo_usuario") || "" : "";
     if (fotoCache) queueMicrotask(() => setFoto(fotoCache));
     if (tipoLocal === "guardiao") queueMicrotask(() => setEhGuardiao(true));
 
-    buscarMinhaOng()
-      .then((ong) => {
+    async function carregarPerfil() {
+      try {
+        let ong: Ong | null = await buscarMinhaOng({ timeoutMs: 12000 }).catch(() => null);
+
+        if (!ong && ativo) {
+          const me = await buscarMe({ timeoutMs: 8000 }).catch(() => null);
+          if (!ativo) return;
+
+          if (me && (me.tutor || me.tipo === "EXPLORADOR") && !me.ong) {
+            router.replace("/perfil-explorador");
+            return;
+          }
+
+          if (!me || (!me.tutor && me.tipo !== "EXPLORADOR")) {
+            const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+            const user = session?.user;
+            const nomePadrao =
+              (typeof window !== "undefined" && localStorage.getItem("ong_nome")) ||
+              (user?.user_metadata?.nome as string | undefined) ||
+              (user?.user_metadata?.full_name as string | undefined) ||
+              user?.email?.split("@")[0] ||
+              (tipoLocal === "guardiao" ? "Guardião" : "Minha ONG");
+            const tipoPerfil =
+              (user?.user_metadata?.perfil as string | undefined) ||
+              tipoLocal ||
+              undefined;
+
+            await garantirOng(nomePadrao, tipoPerfil, { timeoutMs: 10000 }).catch(() => null);
+            ong = await buscarMinhaOng({ timeoutMs: 12000 }).catch(() => null);
+          }
+        }
+
+        if (!ativo) return;
+        if (!ong) {
+          throw new Error("Não foi possível conectar ao servidor para carregar seu perfil.");
+        }
+
+        setFalhaCarga(false);
+        setErroMensagem("");
         if (ong.tipoPerfil) {
           setEhGuardiao(ong.tipoPerfil === "guardiao");
         }
@@ -70,14 +117,22 @@ export default function PerfilOngPage() {
         setEmailPublico(ong.emailPublico || "");
         setFacebook(ong.facebook || "");
         setContatos({ whatsappContato: ong.whatsapp || "", instagram: ong.instagram || "" });
-      })
-      .catch((erro) => {
-        // sem os dados atuais, salvar apagaria o perfil: bloqueia ate recarregar
+      } catch (erro) {
+        if (!ativo) return;
         setFalhaCarga(true);
-        alerta.erro("Não foi possível carregar o perfil", erro instanceof Error ? erro.message : "Recarregue a página.");
-      })
-      .finally(() => setCarregando(false));
-  }, []);
+        setErroMensagem(
+          erro instanceof Error ? erro.message : "Verifique sua conexão e tente novamente."
+        );
+      } finally {
+        if (ativo) setCarregando(false);
+      }
+    }
+
+    void carregarPerfil();
+    return () => {
+      ativo = false;
+    };
+  }, [router, tentativa]);
 
   function atualizarContato(campo: keyof Contatos, valor: string) {
     setContatos((atual) => ({ ...atual, [campo]: valor }));
@@ -145,11 +200,54 @@ export default function PerfilOngPage() {
     }
   }
 
-  if (carregando) return <main className={styles.page}><p>Carregando perfil...</p></main>;
+  if (carregando) {
+    return (
+      <main className={styles.page}>
+        <Carregamento
+          pagina
+          titulo={ehGuardiao ? "Carregando perfil do Guardião" : "Carregando perfil da ONG"}
+          descricao="Buscando informações da sua conta..."
+        />
+      </main>
+    );
+  }
   if (falhaCarga) {
     return (
       <main className={styles.page}>
-        <p>Não foi possível carregar o perfil agora. <button type="button" className={styles.primary} onClick={() => window.location.reload()}>Tentar novamente</button></p>
+        <div
+          style={{
+            maxWidth: 520,
+            margin: "40px auto",
+            padding: "28px 24px",
+            borderRadius: 20,
+            border: "1.5px solid #eadff6",
+            background: "#ffffff",
+            textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 12,
+          }}
+          role="alert"
+        >
+          <strong style={{ fontSize: 17, color: "#160877" }}>
+            Não foi possível carregar seu perfil agora
+          </strong>
+          <p style={{ margin: 0, fontSize: 13.5, color: "#625a80" }}>
+            {erroMensagem || "O servidor pode estar iniciando. Tente novamente em alguns instantes."}
+          </p>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => {
+              setFalhaCarga(false);
+              setCarregando(true);
+              setTentativa((n) => n + 1);
+            }}
+          >
+            Tentar novamente
+          </button>
+        </div>
       </main>
     );
   }

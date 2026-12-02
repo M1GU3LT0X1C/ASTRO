@@ -107,7 +107,8 @@ export default function DashboardClient({ children, nomeOng }: { children: React
               <div className={styles.busca}>
                 <img src="/lupa.svg" alt="buscar" className={styles.lupaIcone} onClick={fazerBusca} />
                 <input
-                  placeholder="Procure pets..."
+                  placeholder="Buscar pet por nome, espécie, porte ou status..."
+                  aria-label="Buscar pet por nome, espécie, porte ou status"
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && fazerBusca()}

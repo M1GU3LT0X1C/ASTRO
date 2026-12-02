@@ -7,6 +7,7 @@ import { alerta } from "@/lib/alerta";
 import { acordarServidor } from "@/lib/api";
 import { garantirTutor } from "@/lib/perfil";
 import { EM_ANDAMENTO, ROTULO_STATUS, cancelarSolicitacao, minhasSolicitacoes, type Solicitacao, type StatusAdocao } from "@/lib/adocoes";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./Adocoes.module.css";
 
 type Etapa = 0 | 1 | 2 | 3;
@@ -75,7 +76,7 @@ export default function MinhasAdocoes() {
       </header>
 
       {!carregado ? (
-        <div className={styles.vazio} role="status">Carregando solicitações...</div>
+        <Carregamento titulo="Carregando suas adoções" descricao="Consultando o andamento das suas solicitações..." />
       ) : solicitacoes.length === 0 ? (
         <section className={styles.vazio}>
           <PawPrint size={42} aria-hidden="true" />

@@ -6,13 +6,16 @@ import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { alerta } from "@/lib/alerta";
 import { STATUS_PET, alterarStatusAnimal, excluirAnimal, listarMeusAnimais, type AnimalTela } from "@/lib/animais";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./MeusPets.module.css";
 
 type Pet = AnimalTela;
 
 const FILTROS = [
-  "Pequeno","Fêmea","Canino","Castrado(a)","Vacinado(a)","Vermifugado(a)",
-  "Grande","Médio","Macho","Felino","Cuidados Especiais"
+  "Canino", "Felino",
+  "Macho", "Fêmea",
+  "Pequeno", "Médio", "Grande",
+  "Castrado(a)", "Vacinado(a)", "Vermifugado(a)", "Cuidados Especiais", "Possui deficiência",
 ];
 
 const itemMenu: React.CSSProperties = {
@@ -89,7 +92,13 @@ function ConteudoMeusPets() {
   const removeFiltro = (f: string) => setFiltros(p => p.filter(x=>x!==f));
 
   let filtrados = pets.filter(p => {
-    if (busca &&!p.nome.toLowerCase().includes(busca.toLowerCase()) &&!p.especie.toLowerCase().includes(busca.toLowerCase())) return false;
+    if (busca) {
+      const termo = busca.trim().toLowerCase();
+      const especieTexto = p.especie === "cachorro" ? "canino cachorro" : p.especie === "gato" ? "felino gato" : p.especie;
+      const statusTexto = STATUS_PET[p.status] || p.status;
+      const alvo = [p.nome, especieTexto, p.raca, p.porte, p.sexo, statusTexto].filter(Boolean).join(" ").toLowerCase();
+      if (!alvo.includes(termo)) return false;
+    }
     if (filtros.includes("Pequeno") && p.porte!== "pequeno") return false;
     if (filtros.includes("Médio") && p.porte!== "medio") return false;
     if (filtros.includes("Grande") && p.porte!== "grande") return false;
@@ -101,13 +110,14 @@ function ConteudoMeusPets() {
     if (filtros.includes("Vacinado(a)") &&!p.vacinado) return false;
     if (filtros.includes("Vermifugado(a)") &&!p.vermifugado) return false;
     if (filtros.includes("Cuidados Especiais") &&!p.cuidados_especiais) return false;
+    if (filtros.includes("Possui deficiência") && !p.deficiencia) return false;
     return true;
   });
 
   if (ordenar === "nome") filtrados = [...filtrados].sort((a,b)=>a.nome.localeCompare(b.nome));
   if (ordenar === "idade") filtrados = [...filtrados].sort((a,b)=>a.idade-b.idade);
 
-  if (loading) return <div className={styles.vazioBox} role="status">Carregando seus Astros...</div>;
+  if (loading) return <Carregamento titulo="Carregando seus Astros" descricao="Buscando os pets cadastrados na sua base..." />;
   if (erroPets) return <div className={styles.vazioBox} role="alert"><strong>Não foi possível carregar seus Astros.</strong><p>Tente novamente em instantes.</p><button type="button" className={styles.btnFiltro} onClick={() => { setErroPets(false); setLoading(true); setTentativa(n => n + 1); }}>Tentar novamente</button></div>;
 
   return (

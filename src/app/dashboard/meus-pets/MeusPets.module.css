@@ -41,12 +41,12 @@
   gap: 10px;
   min-height: 43px;
   padding: 0 17px;
-  border: 1px solid #c8c8c8;
-  border-radius: 10px;
+  border: 1.5px solid #d5d0e6;
+  border-radius: 12px;
   background: #ffffff;
-  color: #333333;
+  color: #2c2459;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -84,8 +84,8 @@
   display: inline-flex;
   align-items: center;
   min-height: 43px;
-  border: 1px solid #c8c8c8;
-  border-radius: 10px;
+  border: 1.5px solid #d5d0e6;
+  border-radius: 12px;
   background: #ffffff;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }

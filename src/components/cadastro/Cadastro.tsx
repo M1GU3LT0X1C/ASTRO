@@ -615,6 +615,19 @@ export function Cadastro() {
     if (nome.trim() && perfilSelecionado !== "explorador") {
       localStorage.setItem("temp_ong_nome", nome.trim());
     }
+    try {
+      sessionStorage.setItem(
+        "astro_google_rascunho",
+        JSON.stringify({
+          documento,
+          cep,
+          crmvUf,
+          crmvNumero,
+        })
+      );
+    } catch {
+      // ignora erro de armazenamento
+    }
     gravarCookiePerfil(perfilSelecionado);
 
     const { error } = await supabase.auth.signInWithOAuth({ 

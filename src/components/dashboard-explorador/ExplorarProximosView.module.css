@@ -225,22 +225,23 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 10px;
+  min-height: 43px;
+  padding: 0 17px;
+  border-radius: 12px;
   background: #ffffff;
-  border: 1px solid #c8c8c8;
+  border: 1.5px solid #d5d0e6;
   font-size: 13px;
   font-weight: 600;
-  color: #333333;
+  color: #2c2459;
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .btnFiltroBox[aria-expanded="true"],
 .btnFiltroBox:hover {
   border-color: #0d0062;
   color: #0d0062;
+  transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(13, 0, 98, 0.08);
 }
 
@@ -277,26 +278,28 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  border-radius: 10px;
+  min-height: 43px;
+  border-radius: 12px;
   background: #ffffff;
-  border: 1px solid #c8c8c8;
+  border: 1.5px solid #d5d0e6;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ordenarWrap:hover {
   border-color: #0d0062;
+  box-shadow: 0 4px 12px rgba(13, 0, 98, 0.08);
 }
 
 .ordenarSelect {
   appearance: none;
   border: none;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
-  height: 40px;
-  padding: 0 34px 0 14px;
+  height: 43px;
+  padding: 0 36px 0 16px;
   font-size: 13px;
   font-weight: 600;
-  color: #333333;
+  color: #2c2459;
   cursor: pointer;
   outline: none;
 }
@@ -383,15 +386,21 @@
 .tagSelecionada {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px 5px 12px;
+  gap: 8px;
+  min-height: 31px;
+  padding: 5px 10px 5px 13px;
   border-radius: 999px;
-  background: #ffe9f0;
-  border: 1px solid #f5b4c8;
-  color: #b61c48;
+  background: #0d0062;
+  border: 1px solid #0d0062;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.tagSelecionada:hover {
+  background: #24128c;
 }
 
 /* ===== SEÇÕES (Astros / Bases Estelares / Estações de Apoio) ===== */

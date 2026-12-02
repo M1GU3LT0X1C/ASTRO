@@ -83,7 +83,7 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
   }else{
    buscarPetTutor(id).then(pet=>{
     if(!ativo||!pet)return;
-    setNome(pet.nome);carregarIdade(pet.idade||"");setMicrochip(pet.microchip||"");setRaca(pet.raca||"");
+    setNome(pet.nome);carregarIdade(pet.idade||"");setCor(pet.corPelagem||"");setDeficiencia(Boolean(pet.deficiencia));setDescricaoDef(pet.descricaoDeficiencia||"");setMicrochip(pet.microchip||"");setRaca(pet.raca||"");
     setPorte(pet.porte||"");setSexo(pet.sexo||"");setEspecie(pet.especie||"");
     setFlags({castrado:pet.castrado==="Sim",vacinado:pet.vacinado,vermifugado:pet.vermifugado,cuidados:pet.cuidadosEspeciais});
     setDetalhes(pet.condicao||"");setSobre(pet.sobre||"");setPersonalidade(pet.personalidade);setReatividade(pet.reatividade);
@@ -102,7 +102,6 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
   if(!fase||(fase==="informar"&&(!idade.trim()||!/^\d+$/.test(idade))))return alerta.aviso("Idade inválida","Informe a idade ou a fase de vida.");
   if((especie==="cachorro"&&!porte)||!sexo||!especie)return alerta.aviso("Dados incompletos","Selecione espécie, sexo e, para caninos, porte.");
   const idadeFinal=fase!=="informar"?fase:`${Number(idade)} ${Number(idade)===1?({anos:"ano",meses:"mês",semanas:"semana"}[unidade]||unidade):unidade}`;
-  if(modo==="explorador"&&(cor.trim()||deficiencia))return alerta.aviso("Integração pendente","Cores e deficiência ainda não podem ser salvas para Exploradores.");
   envioEmCurso.current=true;
   setSalvando(true);
   let etapa="cadastro";
@@ -124,7 +123,8 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
    }else{
     const fotoUrl=arquivo?await enviarImagemPublica(arquivo,"pets-tutor"):fotoAtual;
     const dados={nome:nome.trim(),microchip:microchip.trim(),peso:extrasTutor.peso,castrado:flags.castrado?"Sim":"Não",alergias:extrasTutor.alergias,condicao:flags.cuidados?detalhes.trim():"",fotoUrl,
-     idade:idadeFinal,raca:raca.trim(),porte,sexo,especie,vacinado:flags.vacinado,vermifugado:flags.vermifugado,cuidadosEspeciais:flags.cuidados,sobre,personalidade,reatividade};
+     idade:idadeFinal,raca:raca.trim(),porte,sexo,especie,vacinado:flags.vacinado,vermifugado:flags.vermifugado,cuidadosEspeciais:flags.cuidados,sobre,personalidade,reatividade,
+     corPelagem:cor.trim(),deficiencia,descricaoDeficiencia:deficiencia?descricaoDef.trim():""};
     if(id){await atualizarPetTutor(id,dados);await alerta.sucesso("Pet atualizado!","As alterações estão em Meus Pets & Saúde.");}
     else{await cadastrarPetTutor(dados);await alerta.sucesso("Pet adicionado!","Ele está em Meus Pets & Saúde e não foi publicado para adoção.");}
     router.push("/dashboard-explorador/meus-pets");
@@ -156,9 +156,9 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
       {fase==="informar"&&<div className={styles.idadeDetalhada}><input aria-label="Idade" placeholder="Idade" inputMode="numeric" value={idade} onChange={e=>setIdade(e.target.value.replace(/\D/g,""))}/><select aria-label="Unidade de idade" value={unidade} onChange={e=>setUnidade(e.target.value)}><option value="semanas">Semanas</option><option value="meses">Meses</option><option value="anos">Anos</option></select></div>}
     </div>
     <input aria-label="Raça ou tipo" placeholder="Raça ou tipo (opcional)" value={raca} onChange={e=>setRaca(e.target.value)}/>
-    {modo==="ong"&&<input aria-label="Cores e pelagem" placeholder="Cores e pelagem (opcional)" value={cor} onChange={e=>setCor(e.target.value)}/>}
+    <input aria-label="Cores e pelagem" placeholder="Cores e pelagem (opcional)" value={cor} onChange={e=>setCor(e.target.value)}/>
     <input aria-label="Número de microchip" placeholder="Número de microchip (opcional)" value={microchip} onChange={e=>setMicrochip(e.target.value)}/>
-    {modo==="ong"?<><div className={styles.cuidados}><label className={styles.switchLinha}><span>Possui deficiência</span><input type="checkbox" checked={deficiencia} onChange={e=>setDeficiencia(e.target.checked)}/><span className={styles.switchVisual}/></label>{deficiencia&&<textarea aria-label="Descrição da deficiência" placeholder="Descreva a deficiência..." value={descricaoDef} onChange={e=>setDescricaoDef(e.target.value)}/>}</div></>:<div className={styles.selects}><p>Cores, pelagem e deficiência: integração pendente para Exploradores.</p></div>}
+    <div className={styles.cuidados}><label className={styles.switchLinha}><span>Possui deficiência</span><input type="checkbox" checked={deficiencia} onChange={e=>setDeficiencia(e.target.checked)}/><span className={styles.switchVisual}/></label>{deficiencia&&<textarea aria-label="Descrição da deficiência" placeholder="Descreva a deficiência..." value={descricaoDef} onChange={e=>setDescricaoDef(e.target.value)}/>}</div>
     <div className={styles.cuidados}>{([['castrado','Castrado'],['vacinado','Vacinado'],['vermifugado','Vermifugado'],['cuidados','Cuidados especiais']] as const).map(([chave,rotulo])=><label className={styles.switchLinha} key={chave}><span>{rotulo}</span><input type="checkbox" checked={flags[chave]} onChange={e=>setFlags(f=>({...f,[chave]:e.target.checked}))}/><span className={styles.switchVisual}/></label>)}{flags.cuidados&&<textarea aria-label="Detalhar cuidados especiais" placeholder="Detalhar cuidados especiais..." value={detalhes} onChange={e=>setDetalhes(e.target.value)}/>}</div>
     {modo === "ong" && (
       <fieldset className={styles.urgencia}>

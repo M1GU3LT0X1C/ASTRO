@@ -51,7 +51,8 @@ export type Metricas = {
   pets: { id: string; nome: string; foto: string | null; status: string; visualizacoes: number; favoritos: number; solicitacoes: number }[];
 };
 
-export const buscarMinhaOng = () => api<Ong>("/api/ongs/me");
+export const buscarMinhaOng = (opcoes?: { timeoutMs?: number }) =>
+  api<Ong>("/api/ongs/me", opcoes?.timeoutMs ? { timeoutMs: opcoes.timeoutMs } : undefined);
 export const salvarMinhaOng = (dados: OngEdicao) => api<Ong>("/api/ongs/me", { method: "PUT", body: dados });
 export const registrarDocumento = (caminho: string) =>
   api<Ong>("/api/ongs/me/documento", { method: "PUT", body: { caminho } });
