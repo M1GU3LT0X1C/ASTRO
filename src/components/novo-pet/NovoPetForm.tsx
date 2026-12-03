@@ -105,6 +105,7 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
   envioEmCurso.current=true;
   setSalvando(true);
   let etapa="cadastro";
+  let avisoLento:ReturnType<typeof setTimeout>|undefined;
   try{
    if(modo==="ong"){
     let fotoUrl=fotoAtual;
@@ -113,7 +114,7 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
      if(fotoEnviada.current?.arquivo===arquivo){fotoUrl=fotoEnviada.current.url;}
      else {fotoUrl=await enviarImagemPublica(arquivo,"pets",{permitirDataUrl:false});fotoEnviada.current={arquivo,url:fotoUrl};}
     }
-    etapa="cadastro";setEtapaEnvio("Salvando Astro...");
+    etapa="cadastro";setEtapaEnvio("Salvando Astro...");avisoLento=setTimeout(()=>setEtapaEnvio("Servidor acordando, aguarde..."),8000);
     const dados={nome:nome.trim(),idade:idadeFinal,corPelagem:cor.trim(),deficiencia,descricaoDeficiencia:deficiencia?descricaoDef.trim():"",raca:raca.trim(),porte,sexo,especie,castrado:flags.castrado,vacinado:flags.vacinado,vermifugado:flags.vermifugado,cuidados:flags.cuidados,
      temperamentos:personalidade.map(p=>CODIGO_PERSONALIDADE[p]||p),convivencia:reatividade,historia:sobre,fotoUrl,
      microchip,tempoAbrigo,detalhesCuidados:flags.cuidados?detalhes.trim():"",recomendacoes,urgencia:urgencia as Urgencia};
@@ -137,7 +138,7 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
     const detalhe=e instanceof Error?e.message:"Falha inesperada.";
     await alerta.erro(etapa==="foto"?"Não foi possível enviar a foto":"Não foi possível salvar o Astro",etapa==="foto"?`${detalhe} Seus dados foram mantidos.`:status===0||status===undefined||status>=500?`${detalhe} Seus dados foram mantidos. Confira Meus Pets antes de tentar novamente, pois o envio pode ter sido recebido.`:`${detalhe} (HTTP ${status}). Seus dados foram mantidos.`);
    }
-  }finally{envioEmCurso.current=false;setSalvando(false);setEtapaEnvio("")}
+  }finally{clearTimeout(avisoLento);envioEmCurso.current=false;setSalvando(false);setEtapaEnvio("")}
  };
  return <main className={styles.pagina}>
   <header className={styles.topo}><h1>{id?"Editar Pet":"Novo Pet"}</h1><p>{modo==="ong"?"Cadastre um animal da ONG para adoção.":"Cadastre seu pet para acompanhar os cuidados e a saúde dele."}</p></header>
