@@ -13,7 +13,6 @@ const menu = [
   { label: "Painel", href: "/dashboard-explorador", icon: "/painel-vetor.png" },
   { label: "Meus Pets & Saúde", href: "/dashboard-explorador/meus-pets", icon: "/gato-meuspets.png" },
   { label: "Explorar Próximos", href: "/dashboard-explorador/explorar", icon: "/lupa.svg" },
-  { label: "Meu Carrinho", href: "/dashboard-explorador/carrinho", icon: "/cupom-ativo.svg" },
   { label: "Meus Favoritos", href: "/dashboard-explorador/favoritos", icon: "/meus-favs.svg" },
   { label: "Minhas adoções", href: "/dashboard-explorador/adocoes", icon: "/adocaos.svg" },
   { label: "Recompensas & Pontos", href: "/dashboard-explorador/recompensas", icon: "/recompensa.png" },
@@ -69,10 +68,11 @@ export function SidebarExplorador() {
     lerCacheLocal();
 
     supabase.auth
-      .getUser()
+      .getSession()
       .then(({ data }) => {
-        if (!ativo || !data.user) return;
-        const avatarMeta = data.user.user_metadata?.avatar_url as string | undefined;
+        const user = data.session?.user;
+        if (!ativo || !user) return;
+        const avatarMeta = user.user_metadata?.avatar_url as string | undefined;
         if (avatarMeta) {
           setFotoExplorador((atual) => atual || avatarMeta);
         }
@@ -158,7 +158,7 @@ export function SidebarExplorador() {
 
         {/* MENU DE NAVEGAÇÃO */}
 
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-label="Menu do painel do Explorador">
           {menu.map((item) => {
 
             const ativo =
@@ -172,6 +172,7 @@ export function SidebarExplorador() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={ativo ? "page" : undefined}
                 title={!aberto ? item.label : undefined}
                 onClick={fecharMobile}
                 className={`${styles.item} ${

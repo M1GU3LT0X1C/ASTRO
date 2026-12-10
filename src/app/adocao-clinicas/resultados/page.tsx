@@ -591,7 +591,7 @@ function ResultadosConteudo() {
     <>
       <Header />
 
-      <main className={styles.main}>
+      <main id="conteudo-principal" tabIndex={-1} className={styles.main}>
         <div className={styles.container}>
 
           {/* LOCALIZAÇÃO */}

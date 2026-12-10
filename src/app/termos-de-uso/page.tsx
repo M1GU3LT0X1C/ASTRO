@@ -200,7 +200,7 @@ export default function TermosDeUsoPage() {
     <>
       <Header />
 
-      <main className={styles.pagina}>
+      <main id="conteudo-principal" tabIndex={-1} className={styles.pagina}>
         {/* HERO */}
         <section className={styles.hero}>
           <div className={styles.heroTopo}>

@@ -19,7 +19,7 @@ export default function DashboardClinicaClient({
 
   useEffect(() => {
     let ativo = true;
-    buscarMe({ timeoutMs: 6000 })
+    buscarMe()
       .then((me) => {
         if (!ativo) return;
         if (!me.ong && (me.tutor || me.tipo === "EXPLORADOR")) {
@@ -50,7 +50,7 @@ export default function DashboardClinicaClient({
               </div>
             </header>
           )}
-          <main className={styles.conteudo}>{children}</main>
+          <main id="conteudo-principal" tabIndex={-1} className={styles.conteudo}>{children}</main>
         </div>
       </div>
     </div>

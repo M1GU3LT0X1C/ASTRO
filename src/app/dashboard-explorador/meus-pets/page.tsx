@@ -1,14 +1,14 @@
 "use client";
-import { formatarIdade } from "@/lib/animais";
+import { formatarIdade, buscarAnimal, CONVIVENCIAS, TEMPERAMENTOS } from "@/lib/animais";
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { PawPrint, Plus, Trash2, CalendarDays, Pencil, Camera, Move } from "lucide-react";
 import { alerta } from "@/lib/alerta";
 import { acordarServidor } from "@/lib/api";
+import { minhasSolicitacoes } from "@/lib/adocoes";
 import { garantirTutor } from "@/lib/perfil";
-import { CONVIVENCIAS } from "@/lib/animais";
 import {
-  adicionarRegistroSaude, atualizarPetTutor, excluirPetTutor, listarPetsTutor, removerRegistroSaude, type PetExplorador,
+  adicionarRegistroSaude, atualizarPetTutor, cadastrarPetTutor, excluirPetTutor, listarPetsTutor, removerRegistroSaude, type PetExplorador,
 } from "@/lib/explorador";
 import { enviarImagemPublica } from "@/lib/upload";
 import Carregamento from "@/components/carregamento/Carregamento";
@@ -18,6 +18,30 @@ const ESPECIE: Record<string, string> = { cachorro: "Canino", gato: "Felino", ou
 const PORTE: Record<string, string> = { pequeno: "Pequeno", medio: "Médio", grande: "Grande" };
 const SEXO: Record<string, string> = { macho: "Macho", femea: "Fêmea" };
 const CHAVE_POSICAO_FOTO = "astro_pet_foto_pos_v1";
+const CHAVE_ADOCOES_SINCRONIZADAS = "astro_adocoes_sincronizadas_v1";
+
+function lerAdocoesSincronizadas(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(CHAVE_ADOCOES_SINCRONIZADAS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function marcarAdocaoSincronizada(petId: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const atual = lerAdocoesSincronizadas();
+    if (!atual.includes(petId)) {
+      localStorage.setItem(CHAVE_ADOCOES_SINCRONIZADAS, JSON.stringify([...atual, petId]));
+    }
+  } catch {
+    // ignora erro de armazenamento
+  }
+}
 
 type PosicaoFoto = { x: number; y: number };
 
@@ -52,17 +76,111 @@ export default function MeusPets() {
     acordarServidor();
 
     async function carregar() {
+      let listaBase: PetExplorador[] = [];
       try {
-        const lista = await listarPetsTutor();
-        if (ativo) setPets(lista);
+        listaBase = await listarPetsTutor();
       } catch {
         const nome =
           (typeof window !== "undefined" && localStorage.getItem("pessoa_nome")) || "Explorador";
         await garantirTutor(nome).catch(() => null);
-        const listaRetry = await listarPetsTutor().catch(() => []);
-        if (ativo) setPets(listaRetry);
+        listaBase = await listarPetsTutor().catch(() => []);
+      }
+
+      // Sincroniza pets cuja adoção foi concluída pela plataforma para aparecerem em Meus Pets
+      try {
+        const solicitacoes = await minhasSolicitacoes().catch(() => []);
+        const concluidas = solicitacoes.filter((s) => s.status === "ADOCAO_CONCLUIDA");
+        const sincronizadas = lerAdocoesSincronizadas();
+        const novosPets: PetExplorador[] = [];
+
+        for (const sol of concluidas) {
+          const jaExisteNaLista = listaBase.some(
+            (p) =>
+              p.nome.trim().toLowerCase() === (sol.nomePet || "").trim().toLowerCase() &&
+              ((sol.fotoPet && p.foto === sol.fotoPet) ||
+                (p.sobre || "").includes(`adotado via Astro`) ||
+                sincronizadas.includes(sol.petId))
+          );
+          if (jaExisteNaLista) {
+            marcarAdocaoSincronizada(sol.petId);
+            continue;
+          }
+
+          const detalhesAnimal = await buscarAnimal(sol.petId).catch(() => null);
+          const nomePet = detalhesAnimal?.nome || sol.nomePet || "Pet adotado";
+          const sobreBase = detalhesAnimal?.historia
+            ? `${detalhesAnimal.historia}\n\n(Pet adotado via Astro — ${sol.nomeOng})`
+            : `Pet adotado via Astro (${sol.nomeOng}).`;
+
+          const formAdotado = {
+            nome: nomePet,
+            microchip: detalhesAnimal?.microchip || "",
+            peso: "",
+            castrado: detalhesAnimal?.castrado ? "Sim" : "Não",
+            alergias: "",
+            condicao: detalhesAnimal?.detalhes_cuidados || "",
+            fotoUrl: detalhesAnimal?.foto_url || sol.fotoPet || "",
+            idade: detalhesAnimal?.idade_texto || undefined,
+            raca: detalhesAnimal?.raca || undefined,
+            porte: detalhesAnimal?.porte || undefined,
+            sexo: detalhesAnimal?.sexo || undefined,
+            especie: detalhesAnimal?.especie || undefined,
+            vacinado: Boolean(detalhesAnimal?.vacinado),
+            vermifugado: Boolean(detalhesAnimal?.vermifugado),
+            cuidadosEspeciais: Boolean(detalhesAnimal?.cuidados_especiais),
+            sobre: sobreBase,
+            personalidade: (detalhesAnimal?.temperamentos || []).map((t) => TEMPERAMENTOS[t] || t),
+            reatividade: detalhesAnimal?.convivencia || [],
+            corPelagem: detalhesAnimal?.cor_pelagem || "",
+            deficiencia: Boolean(detalhesAnimal?.deficiencia),
+            descricaoDeficiencia: detalhesAnimal?.descricao_deficiencia || "",
+          };
+
+          const criado = await cadastrarPetTutor(formAdotado).catch(() => null);
+          if (criado) {
+            marcarAdocaoSincronizada(sol.petId);
+            novosPets.push(criado);
+          } else {
+            // Fallback imediato em memória caso o cadastro automático falhe temporariamente
+            novosPets.push({
+              id: `adotado-${sol.petId}`,
+              nome: formAdotado.nome,
+              microchip: formAdotado.microchip || null,
+              peso: null,
+              castrado: formAdotado.castrado,
+              alergias: null,
+              condicao: formAdotado.condicao || null,
+              foto: formAdotado.fotoUrl || null,
+              vacinas: [],
+              exames: [],
+              idade: formAdotado.idade || null,
+              raca: formAdotado.raca || null,
+              porte: formAdotado.porte || null,
+              sexo: formAdotado.sexo || null,
+              especie: formAdotado.especie || null,
+              vacinado: formAdotado.vacinado,
+              vermifugado: formAdotado.vermifugado,
+              cuidadosEspeciais: formAdotado.cuidadosEspeciais,
+              sobre: formAdotado.sobre,
+              personalidade: formAdotado.personalidade,
+              reatividade: formAdotado.reatividade,
+              corPelagem: formAdotado.corPelagem || null,
+              deficiencia: formAdotado.deficiencia,
+              descricaoDeficiencia: formAdotado.descricaoDeficiencia || null,
+            });
+          }
+        }
+
+        if (novosPets.length > 0) {
+          listaBase = [...novosPets, ...listaBase];
+        }
+      } catch {
+        // segue com os pets do tutor já carregados
       } finally {
-        if (ativo) setCarregando(false);
+        if (ativo) {
+          setPets(listaBase);
+          setCarregando(false);
+        }
       }
     }
 

@@ -90,7 +90,7 @@ export function SidebarClinica() {
 
         {/* MENU DE NAVEGAÇÃO */}
 
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-label="Menu do painel da Clínica">
           {menu.map((item) => {
 
             const ativo =
@@ -102,6 +102,7 @@ export function SidebarClinica() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={ativo ? "page" : undefined}
                 title={!aberto ? item.label : undefined}
                 onClick={fecharMobile}
                 className={`${styles.item} ${

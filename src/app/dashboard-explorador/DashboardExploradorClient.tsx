@@ -67,7 +67,7 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
       })
       .catch(() => null);
 
-    buscarMe({ timeoutMs: 6000 })
+    buscarMe()
       .then((me) => {
         if (!ativo) return;
         if (me.ong || (me.tipo && me.tipo !== "EXPLORADOR")) {
@@ -175,7 +175,7 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
             </header>
           )}
 
-          <main className={styles.conteudo}>{children}</main>
+          <main id="conteudo-principal" tabIndex={-1} className={styles.conteudo}>{children}</main>
         </div>
       </div>
     </div>

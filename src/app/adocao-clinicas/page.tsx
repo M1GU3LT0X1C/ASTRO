@@ -9,7 +9,7 @@ export default function AdocaoEClinicasPage() {
     <>
       <Header />
 
-      <main className={styles.main}>
+      <main id="conteudo-principal" tabIndex={-1} className={styles.main}>
         {/* ===== BLOCO 1 - BUSCA ===== */}
         <section className={styles.searchSection}>
           <h1>

@@ -93,7 +93,7 @@ export default function PetPublico() {
   return (
     <>
       <Header />
-      <main className={styles.main}>
+      <main id="conteudo-principal" tabIndex={-1} className={styles.main}>
         <div className={styles.container}>
           <button type="button" className={styles.voltar} onClick={() => router.back()} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}>← Voltar</button>
 

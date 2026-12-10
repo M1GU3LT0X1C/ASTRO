@@ -113,7 +113,7 @@ export default function PerguntasFrequentesPage() {
     <>
       <Header />
 
-      <main className={styles.pagina}>
+      <main id="conteudo-principal" tabIndex={-1} className={styles.pagina}>
         <div className={styles.container}>
           {/* TOPO RESUMIDO */}
           <header className={styles.topo}>

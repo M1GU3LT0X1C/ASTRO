@@ -110,15 +110,15 @@ export function Header() {
 
   return (
     <header className={styles.header}>
-      <Link href="/" className={styles.logoLink}>
-        <img src="/logo-gato.png" alt="Astro" className={styles.logo} />
+      <Link href="/" className={styles.logoLink} aria-label="Página inicial da Astro">
+        <img src="/logo-gato.png" alt="Logo Astro" className={styles.logo} />
       </Link>
 
-      <nav className={styles.nav}>
-        <Link href="/">Início</Link>
-        <Link href="/sobre-nos">Sobre nós</Link>
-        <Link href="/adocao-clinicas">Adoção & Clínicas</Link>
-        <Link href="/ajuda">Ajuda</Link>
+      <nav className={styles.nav} aria-label="Navegação principal">
+        <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>Início</Link>
+        <Link href="/sobre-nos" aria-current={pathname === "/sobre-nos" ? "page" : undefined}>Sobre nós</Link>
+        <Link href="/adocao-clinicas" aria-current={pathname.startsWith("/adocao-clinicas") ? "page" : undefined}>Adoção &amp; Clínicas</Link>
+        <Link href="/ajuda" aria-current={pathname === "/ajuda" ? "page" : undefined}>Ajuda</Link>
       </nav>
 
       <div className={styles.acoes}>
@@ -137,34 +137,39 @@ export function Header() {
         </div>
       </div>
 
-      <button className={styles.menuBtn} onClick={() => setOpen(!open)} type="button">
-        {open ? "✕" : "☰"}
+      <button
+        className={styles.menuBtn}
+        onClick={() => setOpen(!open)}
+        type="button"
+        aria-label={open ? "Fechar menu de navegação" : "Abrir menu de navegação"}
+        aria-expanded={open}
+      >
+        <span aria-hidden="true">{open ? "✕" : "☰"}</span>
       </button>
 
       {open && (
-        <div className={styles.mobileMenu}>
-          {/* AGORA É BUTTON, NÃO LINK - NÃO TRAVA */}
-          <button onClick={() => goTo("/")} className={styles.mobileLink}>Início</button>
-          <button onClick={() => goTo("/sobre-nos")} className={styles.mobileLink}>Sobre nós</button>
-          <button onClick={() => goTo("/adocao-clinicas")} className={styles.mobileLink}>Adoção & Clínicas</button>
-          <button onClick={() => goTo("/ajuda")} className={styles.mobileLink}>Ajuda</button>
+        <nav className={styles.mobileMenu} aria-label="Menu mobile">
+          <button type="button" onClick={() => goTo("/")} className={styles.mobileLink}>Início</button>
+          <button type="button" onClick={() => goTo("/sobre-nos")} className={styles.mobileLink}>Sobre nós</button>
+          <button type="button" onClick={() => goTo("/adocao-clinicas")} className={styles.mobileLink}>Adoção &amp; Clínicas</button>
+          <button type="button" onClick={() => goTo("/ajuda")} className={styles.mobileLink}>Ajuda</button>
 
           <div className={styles.mobileAcoes}>
             <div className={styles.botoes}>
               {sessao.logado ? (
                 <>
-                  <button onClick={() => goTo(sessao.destino)} className={styles.btnEntrar}>Painel</button>
-                  <button onClick={() => { setOpen(false); sair(); }} className={styles.btnCadastro}>Sair</button>
+                  <button type="button" onClick={() => goTo(sessao.destino)} className={styles.btnEntrar}>Painel</button>
+                  <button type="button" onClick={() => { setOpen(false); sair(); }} className={styles.btnCadastro}>Sair</button>
                 </>
               ) : (
                 <>
-                  <button onClick={() => goTo("/login")} className={styles.btnEntrar}>Entrar</button>
-                  <button onClick={() => goTo("/cadastro")} className={styles.btnCadastro}>Cadastro</button>
+                  <button type="button" onClick={() => goTo("/login")} className={styles.btnEntrar}>Entrar</button>
+                  <button type="button" onClick={() => goTo("/cadastro")} className={styles.btnCadastro}>Cadastro</button>
                 </>
               )}
             </div>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

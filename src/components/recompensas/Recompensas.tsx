@@ -234,7 +234,7 @@ export default function Recompensas({ perfil }: { perfil: Perfil }) {
   const checkinHojeFeito = hoje >= 0 && !!dados.checks[DIAS[hoje]];
 
   return (
-    <main className={styles.pagina}>
+    <div className={styles.pagina}>
       <div className={styles.layout}>
         <section className={styles.painel} aria-label="Pontos e check-in">
           <div className={styles.pontos}>{carregado ? dados.pontos.toLocaleString("pt-BR") : "—"}</div>
@@ -354,6 +354,6 @@ export default function Recompensas({ perfil }: { perfil: Perfil }) {
         </section>
       </div>
       {aviso && <p className={styles.aviso} role="status">{aviso}</p>}
-    </main>
+    </div>
   );
 }

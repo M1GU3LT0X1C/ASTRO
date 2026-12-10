@@ -158,30 +158,195 @@
 .profileLocation {
   display:flex;
   flex-direction:column;
-  gap:22px
+  gap:22px;
 }
-.checkRow {
+.enderecoCampoBloco {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.enderecoLinhaValidacao {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.enderecoLinhaValidacao input {
+  flex:1;
+  min-width:220px;
+}
+.btnValidarEndereco {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:48px;
+  padding:0 20px;
+  border:1.5px solid var(--purple);
+  border-radius:999px;
+  background:#f5f2fd;
+  color:var(--purple);
+  font:inherit;
+  font-size:13.5px;
+  font-weight:800;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .2s ease, color .2s ease, transform .18s ease;
+}
+.btnValidarEndereco:hover:not(:disabled) {
+  background:var(--purple);
+  color:#ffffff;
+  transform:translateY(-1px);
+}
+.btnValidarEndereco:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+.validacaoBanner {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  padding:11px 16px;
+  border-radius:14px;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.4;
+}
+.validacaoOk {
+  background:#eefbf3;
+  border:1px solid #b5e6c7;
+  color:#156938;
+}
+.validacaoErro {
+  background:#fff2f5;
+  border:1px solid #f6bccd;
+  color:#a81c45;
+}
+.validacaoTexto {
+  flex:1;
+  min-width:180px;
+}
+.validacaoMapaLink {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:var(--purple);
+  font-weight:800;
+  text-decoration:underline;
+  white-space:nowrap;
+}
+.privacidadeCard {
   flex-direction:row!important;
   align-items:center;
-  gap:10px!important;
-  font-size:14px!important;
-  cursor:pointer
+  justify-content:space-between;
+  gap:16px!important;
+  padding:16px 20px;
+  border-radius:20px;
+  border:1.5px solid #dfd8f3;
+  background:linear-gradient(135deg,#f8f5ff 0%,#fff6f9 100%);
+  cursor:pointer;
+  transition:border-color .2s ease, box-shadow .2s ease;
 }
-.checkRow input {
-  accent-color:var(--purple);
-  width:17px;
-  height:17px
+.privacidadeCard:hover {
+  border-color:var(--pink);
+  box-shadow:0 6px 18px rgba(19,6,94,.08);
 }
-.privacyState {
-  margin-left:auto;
+.privacidadeInfo {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  min-width:0;
+}
+.privacidadeIcone {
+  width:42px;
+  height:42px;
+  border-radius:14px;
+  background:#ffffff;
+  border:1px solid #e7dff6;
+  color:var(--pink);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  box-shadow:0 3px 10px rgba(232,62,118,.12);
+}
+.privacidadeTextos {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.privacidadeTextos strong {
+  font-size:14.5px;
+  font-weight:800;
   color:var(--purple);
-  font-weight:800
 }
-.locationNote {
-  margin:-14px 0 0;
-  color:var(--purple);
-  font-size:14px;
-  font-weight:750
+.privacidadeTextos small {
+  font-size:12.5px;
+  font-weight:500;
+  color:#5b537a;
+  line-height:1.4;
+}
+.privacidadeControle {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-shrink:0;
+}
+.privacidadeBadge {
+  padding:5px 11px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:800;
+  background:#ebe8f5;
+  color:#544b78;
+}
+.privacidadeBadgeAtivo {
+  background:#ffe5ef;
+  color:#c51f54;
+}
+.switchInput {
+  position:absolute;
+  opacity:0;
+  width:1px;
+  height:1px;
+  pointer-events:none;
+}
+.switchTrilha {
+  position:relative;
+  display:inline-block;
+  width:46px;
+  height:26px;
+  border-radius:999px;
+  background:#cfc9e2;
+  transition:background .2s ease;
+}
+.switchTrilha::after {
+  content:"";
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:#ffffff;
+  box-shadow:0 2px 5px rgba(0,0,0,.18);
+  transition:transform .2s ease;
+}
+.switchInput:checked + .switchTrilha {
+  background:var(--pink);
+}
+.switchInput:checked + .switchTrilha::after {
+  transform:translateX(20px);
+}
+.switchInput:focus-visible + .switchTrilha {
+  outline:3px solid #13065e40;
+  outline-offset:2px;
+}
+.contatosSection {
+  margin-top:46px;
+  padding-top:34px;
+  border-top:1.5px solid #eee8ff;
 }
 .twoFields {
   display:grid;

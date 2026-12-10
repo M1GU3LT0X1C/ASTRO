@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, ErroApi } from "@/lib/api";
 
 // Dados do Explorador: perfil, questionario de adocao e prontuario dos pets dele.
 
@@ -99,24 +99,27 @@ function extrairExtrasDoPet(pet: PetExplorador): PetExplorador {
   };
 }
 
-function empacotarFormularioTutor(form: PetExploradorForm) {
-  const reatividadeBase = (form.reatividade || []).filter(
+function empacotarFormularioTutor(form: PetExploradorForm, incluirTagsExtras = true) {
+  const { corPelagem, deficiencia, descricaoDeficiencia, ...payloadBase } = form;
+  const reatividadeBase = (payloadBase.reatividade || []).filter(
     (t) => t !== TAG_DEFICIENCIA && !t.startsWith(PREFIXO_PELAGEM) && !t.startsWith(PREFIXO_DEFICIENCIA)
   );
-  const tagsExtras: string[] = [
-    ...(form.corPelagem?.trim() ? [`${PREFIXO_PELAGEM}${form.corPelagem.trim()}`] : []),
-    ...(form.deficiencia
-      ? [
-          TAG_DEFICIENCIA,
-          ...(form.descricaoDeficiencia?.trim()
-            ? [`${PREFIXO_DEFICIENCIA}${form.descricaoDeficiencia.trim()}`]
-            : []),
-        ]
-      : []),
-  ];
+  const tagsExtras: string[] = incluirTagsExtras
+    ? [
+        ...(corPelagem?.trim() ? [`${PREFIXO_PELAGEM}${corPelagem.trim()}`] : []),
+        ...(deficiencia
+          ? [
+              TAG_DEFICIENCIA,
+              ...(descricaoDeficiencia?.trim()
+                ? [`${PREFIXO_DEFICIENCIA}${descricaoDeficiencia.trim()}`]
+                : []),
+            ]
+          : []),
+      ]
+    : [];
 
   return {
-    ...form,
+    ...payloadBase,
     reatividade: [...reatividadeBase, ...tagsExtras],
   };
 }
@@ -146,10 +149,22 @@ export const listarPetsTutor = async () => {
 };
 
 export const cadastrarPetTutor = async (form: PetExploradorForm) => {
-  const salvo = await api<PetExplorador>("/api/tutor/pets", {
-    method: "POST",
-    body: empacotarFormularioTutor(form),
-  });
+  let salvo: PetExplorador;
+  try {
+    salvo = await api<PetExplorador>("/api/tutor/pets", {
+      method: "POST",
+      body: empacotarFormularioTutor(form, true),
+    });
+  } catch (err) {
+    if (err instanceof ErroApi && (err.status === 400 || err.status === 422)) {
+      salvo = await api<PetExplorador>("/api/tutor/pets", {
+        method: "POST",
+        body: empacotarFormularioTutor(form, false),
+      });
+    } else {
+      throw err;
+    }
+  }
   salvarExtrasLocais(salvo.id, {
     corPelagem: form.corPelagem?.trim() || "",
     deficiencia: Boolean(form.deficiencia),
@@ -159,10 +174,22 @@ export const cadastrarPetTutor = async (form: PetExploradorForm) => {
 };
 
 export const atualizarPetTutor = async (id: string, form: PetExploradorForm) => {
-  const salvo = await api<PetExplorador>(`/api/tutor/pets/${encodeURIComponent(id)}`, {
-    method: "PUT",
-    body: empacotarFormularioTutor(form),
-  });
+  let salvo: PetExplorador;
+  try {
+    salvo = await api<PetExplorador>(`/api/tutor/pets/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: empacotarFormularioTutor(form, true),
+    });
+  } catch (err) {
+    if (err instanceof ErroApi && (err.status === 400 || err.status === 422)) {
+      salvo = await api<PetExplorador>(`/api/tutor/pets/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body: empacotarFormularioTutor(form, false),
+      });
+    } else {
+      throw err;
+    }
+  }
   salvarExtrasLocais(salvo.id, {
     corPelagem: form.corPelagem?.trim() || "",
     deficiencia: Boolean(form.deficiencia),
