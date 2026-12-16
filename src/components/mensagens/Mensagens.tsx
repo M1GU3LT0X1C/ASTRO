@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { mensagensRepository, type Contato, type Conversa, type Mensagem } from "@/lib/mensagens/repository";
 import { ErroApi } from "@/lib/api";
+import { garantirTutor } from "@/lib/perfil";
 import { alerta } from "@/lib/alerta";
 import { enviarImagemPublica } from "@/lib/upload";
 import Carregamento from "@/components/carregamento/Carregamento";
@@ -103,8 +104,21 @@ export default function Mensagens({ tipo }: { tipo: Tipo }) {
   useEffect(() => {
     let ativo = true;
     mensagensRepository.listarConversas(tipo)
-      .then((dados) => { if (ativo) setConversas(dados); })
-      .catch(() => { if (ativo) setErro("Não foi possível carregar as conversas."); })
+      .then((dados) => { if (ativo) { setErro(""); setConversas(dados); } })
+      .catch(async (err) => {
+        if (tipo === "explorador" && err instanceof ErroApi && (err.status === 403 || err.status === 404)) {
+          const nome = (typeof window !== "undefined" && localStorage.getItem("pessoa_nome")) || "Explorador";
+          await garantirTutor(nome).catch(() => null);
+          try {
+            const dadosRetry = await mensagensRepository.listarConversas(tipo);
+            if (ativo) { setErro(""); setConversas(dadosRetry); }
+            return;
+          } catch {
+            // cai no erro abaixo
+          }
+        }
+        if (ativo) setErro("Não foi possível carregar as conversas.");
+      })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
   }, [tipo]);
@@ -247,9 +261,17 @@ export default function Mensagens({ tipo }: { tipo: Tipo }) {
 
   async function iniciarConversa(id: string) {
     try {
-      const conversa = await mensagensRepository.iniciarConversa(id, tipo);
+      setErro("");
+      const conversa = await mensagensRepository.iniciarConversa(id, tipo).catch(async (err) => {
+        if (tipo === "explorador" && err instanceof ErroApi && (err.status === 403 || err.status === 404)) {
+          const nome = (typeof window !== "undefined" && localStorage.getItem("pessoa_nome")) || "Explorador";
+          await garantirTutor(nome).catch(() => null);
+          return mensagensRepository.iniciarConversa(id, tipo);
+        }
+        throw err;
+      });
       if (conversa) {
-        setConversas((prev) => (prev.some((c) => c.id === conversa.id) ? prev : [conversa, ...prev]));
+        setConversas((prev) => (prev.some((c) => c.id === conversa!.id) ? prev : [conversa!, ...prev]));
         setBusca("");
         abrir(conversa.id);
       }

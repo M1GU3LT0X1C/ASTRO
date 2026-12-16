@@ -50,18 +50,23 @@ export function Header() {
       }
 
       // Mostra imediatamente como logado sem esperar o servidor do Render
-      setSessao({ logado: true, destino: "/dashboard" });
+      setSessao({ logado: true, destino: "/dashboard-explorador" });
       const destino = await buscarMe({ timeoutMs: 4000 })
         .then((me): Sessao["destino"] => {
           if (me.tipo === "ESTACAO" || me.ong?.tipoPerfil === "estacao") {
+            try { localStorage.setItem("tipo_usuario", "estacao"); } catch { /* ignora */ }
             return "/dashboard-clinica";
           }
           if ((me.tutor || me.tipo === "EXPLORADOR") && !me.ong) {
+            try { localStorage.setItem("tipo_usuario", "explorador"); } catch { /* ignora */ }
             return "/dashboard-explorador";
+          }
+          if (me.ong) {
+            try { localStorage.setItem("tipo_usuario", me.ong.tipoPerfil || "ong"); } catch { /* ignora */ }
           }
           return "/dashboard";
         })
-        .catch((): Sessao["destino"] => "/dashboard");
+        .catch((): Sessao["destino"] => "/dashboard-explorador");
       setSessao({ logado: true, destino });
     }
 

@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, LogOut } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { buscarMe } from "@/lib/perfil";
 import { sair } from "@/lib/sair";
 import styles from "./SidebarClinica.module.css";
 
@@ -21,6 +23,50 @@ export function SidebarClinica() {
 
   const [aberto, setAberto] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
+  const [fotoClinica, setFotoClinica] = useState<string>("");
+
+  useEffect(() => {
+    let ativo = true;
+
+    function lerCacheLocal() {
+      try {
+        const brutoPerfil = localStorage.getItem("astro_clinica_perfil_v1");
+        const perfilLocal = brutoPerfil ? (JSON.parse(brutoPerfil) as { foto?: string }) : null;
+        const fotoFinal = perfilLocal?.foto || localStorage.getItem("ong_foto") || "";
+        if (ativo && fotoFinal) setFotoClinica(fotoFinal);
+      } catch {
+        // ignora
+      }
+    }
+
+    queueMicrotask(lerCacheLocal);
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        const avatarMeta = data.session?.user?.user_metadata?.avatar_url as string | undefined;
+        if (ativo && avatarMeta) setFotoClinica((atual) => atual || avatarMeta);
+      })
+      .catch(() => null);
+
+    buscarMe()
+      .then((me) => {
+        if (ativo && me.parceiro?.logoUrl) {
+          setFotoClinica((atual) => atual || me.parceiro!.logoUrl || "");
+        }
+      })
+      .catch(() => null);
+
+    window.addEventListener("astro-perfil-atualizado", lerCacheLocal);
+    window.addEventListener("storage", lerCacheLocal);
+    window.addEventListener("focus", lerCacheLocal);
+    return () => {
+      ativo = false;
+      window.removeEventListener("astro-perfil-atualizado", lerCacheLocal);
+      window.removeEventListener("storage", lerCacheLocal);
+      window.removeEventListener("focus", lerCacheLocal);
+    };
+  }, []);
 
   useEffect(() => {
     function verificarTela() {
@@ -66,13 +112,17 @@ export function SidebarClinica() {
 
         <div className={styles.topo}>
           <Link
-            href="/dashboard-clinica/config"
+            href="/dashboard-clinica/config/perfil"
             className={styles.avatarLink}
-            aria-label="Configurações da clínica"
-            title="Meu perfil"
+            aria-label="Acessar perfil da clínica"
+            title="Perfil da clínica"
             onClick={fecharMobile}
           >
-            <span className={styles.avatar} />
+            {fotoClinica ? (
+              <img src={fotoClinica} alt="Logo da clínica" className={styles.avatarTopo} />
+            ) : (
+              <span className={styles.avatar} />
+            )}
           </Link>
 
           <button

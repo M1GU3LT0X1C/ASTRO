@@ -166,7 +166,9 @@ export function SidebarExplorador() {
               (item.href !== "/dashboard-explorador" &&
                 pathname.startsWith(item.href + "/")) ||
               (item.href === "/dashboard-explorador/explorar" &&
-                pathname.startsWith("/dashboard-explorador/clinicas"));
+                (pathname.startsWith("/dashboard-explorador/clinicas") ||
+                  pathname.startsWith("/dashboard-explorador/pet") ||
+                  pathname.startsWith("/dashboard-explorador/ong")));
 
             return (
               <Link

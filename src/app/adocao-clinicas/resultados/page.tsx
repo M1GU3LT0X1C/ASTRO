@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -17,6 +18,9 @@ import styles from "./resultados.module.css";
 import modalStyles from "./favoritos-modal.module.css";
 import cardStyles from "./cards-perfis.module.css";
 import { supabase } from "@/lib/supabase";
+import { ErroApi } from "@/lib/api";
+import { alerta } from "@/lib/alerta";
+import { garantirTutor } from "@/lib/perfil";
 import { CONVIVENCIAS, TEMPERAMENTOS, listarDisponiveis, type AnimalTela } from "@/lib/animais";
 import { listarOngs, localizacaoOng, type Ong } from "@/lib/ong";
 import { adicionarFavorito, listarFavoritos, removerFavorito } from "@/lib/painel";
@@ -342,14 +346,39 @@ function ResultadosConteudo() {
       const tipo = secao === "animais" ? "pet" : "ong";
       const chaves = tipo === "pet" ? [id] : [`bases:${alvoId}`, `clinicas:${alvoId}`];
       const jaFavorito = favoritos.includes(id);
+      const executar = () =>
+        jaFavorito ? removerFavorito(tipo, alvoId) : adicionarFavorito(tipo, alvoId);
       try {
-        if (jaFavorito) await removerFavorito(tipo, alvoId);
-        else await adicionarFavorito(tipo, alvoId);
+        await executar();
         setFavoritos((anteriores) => jaFavorito
           ? anteriores.filter((favorito) => !chaves.includes(favorito))
           : [...anteriores, ...chaves]);
-      } catch {
-        // falha silenciosa: o coracao continua no estado anterior
+      } catch (err) {
+        if (err instanceof ErroApi && (err.status === 403 || err.status === 404)) {
+          const perfilMeta = (user.user_metadata?.perfil as string | undefined)?.toLowerCase() || "";
+          if (perfilMeta === "ong" || perfilMeta === "guardiao" || perfilMeta === "base-estelar" || perfilMeta === "estacao") {
+            alerta.info("Disponível para Exploradores", "Somente contas de Explorador podem salvar favoritos.");
+            return;
+          }
+          const nome =
+            (user.user_metadata?.nome as string | undefined) ||
+            (user.user_metadata?.full_name as string | undefined) ||
+            localStorage.getItem("pessoa_nome") ||
+            "Explorador";
+          const me = await garantirTutor(nome).catch(() => null);
+          if (me?.tutor) {
+            try {
+              await executar();
+              setFavoritos((anteriores) => jaFavorito
+                ? anteriores.filter((favorito) => !chaves.includes(favorito))
+                : [...anteriores, ...chaves]);
+              return;
+            } catch {
+              // cai no alerta abaixo
+            }
+          }
+        }
+        alerta.erro("Não foi possível atualizar o favorito");
       }
     } finally {
       setVerificandoLogin(false);
@@ -567,9 +596,9 @@ function ResultadosConteudo() {
               </div>
 
               {item.href ? (
-                <a href={item.href} className={`${styles.botaoCard} ${cardStyles.botaoPerfil}`}>
+                <Link href={item.href} className={`${styles.botaoCard} ${cardStyles.botaoPerfil}`}>
                   {tipo === "animais" ? "Adoção" : "Acessar perfil"}
-                </a>
+                </Link>
               ) : (
                 <span className={`${styles.botaoIndisponivel} ${cardStyles.botaoPerfil} ${cardStyles.botaoSemLink}`}>
                   {tipo === "animais" ? "Adoção" : "Acessar perfil"}

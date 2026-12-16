@@ -140,7 +140,7 @@ export default function MinhasAdocoes() {
               )}
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
                 {atual.ongUsuarioId && <Link href={`/dashboard-explorador/mensagens?destinatario=${atual.ongUsuarioId}`} className={styles.encontrar}>Falar com a ONG</Link>}
-                <Link href={`/adocao-clinicas/pet/${atual.petId}`} className={styles.encontrar}>Ver pet</Link>
+                <Link href={`/dashboard-explorador/pet/${atual.petId}`} className={styles.encontrar}>Ver pet</Link>
                 {EM_ANDAMENTO.includes(atual.status) && (
                   <button type="button" className={styles.acompanhar} onClick={() => cancelar(atual)}>Cancelar solicitação</button>
                 )}

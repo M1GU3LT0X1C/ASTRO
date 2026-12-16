@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { House, Stethoscope } from "lucide-react";
 import { listarOngs, localizacaoOng, type Ong } from "@/lib/ong";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./adocao.module.css";
 
 type Props = {
@@ -22,7 +23,13 @@ export default function ListaDestaques({ tipo, ordem, textoVazio, dicaVazio }: P
   }, [tipo, ordem]);
 
   if (itens === null) {
-    return <div className={styles.vazio}><span>Carregando...</span></div>;
+    return (
+      <Carregamento
+        compacto
+        titulo={tipo === "bases" ? "Carregando Bases Estelares" : "Carregando Estações de Apoio"}
+        descricao="Buscando destaques da plataforma..."
+      />
+    );
   }
 
   if (itens.length === 0) {

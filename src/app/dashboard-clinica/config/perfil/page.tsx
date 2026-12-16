@@ -112,6 +112,9 @@ export default function PerfilClinica() {
   function salvar() {
     try {
       localStorage.setItem(chave, JSON.stringify(perfil));
+      if (perfil.nome.trim()) localStorage.setItem("ong_nome", perfil.nome.trim());
+      if (perfil.foto) localStorage.setItem("ong_foto", perfil.foto);
+      window.dispatchEvent(new Event("astro-perfil-atualizado"));
       setMensagem("Alterações salvas neste navegador.");
     } catch {
       setMensagem("Não foi possível salvar. Reduza o tamanho das imagens ou libere espaço no navegador.");

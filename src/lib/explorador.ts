@@ -1,4 +1,45 @@
 import { api, ErroApi } from "@/lib/api";
+import { garantirTutor } from "@/lib/perfil";
+import { supabase } from "@/lib/supabase";
+
+const PERFIS_NAO_EXPLORADOR = new Set(["ong", "guardiao", "base-estelar", "estacao"]);
+let promessaPerfilEmAndamento: Promise<PerfilExplorador> | null = null;
+let cachePerfilRecente: { valor: PerfilExplorador; expiraEm: number } | null = null;
+
+export function limparCachePerfil() {
+  promessaPerfilEmAndamento = null;
+  cachePerfilRecente = null;
+}
+
+async function resolverNomeExploradorSessao(): Promise<{
+  ehExplorador: boolean;
+  nome: string;
+}> {
+  const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+  const user = data.session?.user;
+  if (!user) return { ehExplorador: false, nome: "Explorador" };
+
+  const perfilMeta = (user.user_metadata?.perfil as string | undefined)?.trim().toLowerCase() || "";
+  const tipoLocal =
+    typeof window !== "undefined" ? (localStorage.getItem("tipo_usuario") || "").trim().toLowerCase() : "";
+  const perfil = perfilMeta || tipoLocal;
+
+  if (perfil && PERFIS_NAO_EXPLORADOR.has(perfil)) {
+    return { ehExplorador: false, nome: "Explorador" };
+  }
+
+  const nomeLocal =
+    typeof window !== "undefined" ? (localStorage.getItem("pessoa_nome") || "").trim() : "";
+  const nome =
+    (user.user_metadata?.nome as string | undefined)?.trim() ||
+    (user.user_metadata?.full_name as string | undefined)?.trim() ||
+    (user.user_metadata?.name as string | undefined)?.trim() ||
+    nomeLocal ||
+    user.email?.split("@")[0] ||
+    "Explorador";
+
+  return { ehExplorador: true, nome };
+}
 
 // Dados do Explorador: perfil, questionario de adocao e prontuario dos pets dele.
 
@@ -127,9 +168,48 @@ function empacotarFormularioTutor(form: PetExploradorForm, incluirTagsExtras = t
 export const buscarPetTutor = async (id: string) =>
   (await listarPetsTutor()).find((p) => p.id === id) ?? null;
 
-export const buscarPerfil = () => api<PerfilExplorador>("/api/me/perfil");
-export const salvarPerfil = (perfil: Omit<PerfilExplorador, "email">) =>
-  api<PerfilExplorador>("/api/me/perfil", { method: "PUT", body: perfil });
+export const buscarPerfil = (opcoes?: { forcar?: boolean }): Promise<PerfilExplorador> => {
+  if (!opcoes?.forcar && cachePerfilRecente && Date.now() < cachePerfilRecente.expiraEm) {
+    return Promise.resolve(cachePerfilRecente.valor);
+  }
+  if (!opcoes?.forcar && promessaPerfilEmAndamento) {
+    return promessaPerfilEmAndamento;
+  }
+
+  const requisicao = (async () => {
+    try {
+      const perfil = await api<PerfilExplorador>("/api/me/perfil");
+      cachePerfilRecente = { valor: perfil, expiraEm: Date.now() + 30000 };
+      return perfil;
+    } catch (err) {
+      if (err instanceof ErroApi && (err.status === 404 || err.status === 403)) {
+        const sessao = await resolverNomeExploradorSessao();
+        if (sessao.ehExplorador) {
+          const meRecuperado = await garantirTutor(sessao.nome).catch(() => null);
+          if (meRecuperado?.tutor) {
+            const perfilRecuperado = await api<PerfilExplorador>("/api/me/perfil");
+            cachePerfilRecente = { valor: perfilRecuperado, expiraEm: Date.now() + 30000 };
+            return perfilRecuperado;
+          }
+        }
+      }
+      throw err;
+    }
+  })().finally(() => {
+    if (promessaPerfilEmAndamento === requisicao) {
+      promessaPerfilEmAndamento = null;
+    }
+  });
+
+  promessaPerfilEmAndamento = requisicao;
+  return requisicao;
+};
+
+export const salvarPerfil = async (perfil: Omit<PerfilExplorador, "email">) => {
+  const salvo = await api<PerfilExplorador>("/api/me/perfil", { method: "PUT", body: perfil });
+  cachePerfilRecente = { valor: salvo, expiraEm: Date.now() + 30000 };
+  return salvo;
+};
 
 export const buscarQuestionario = () => api<Questionario>("/api/me/questionario");
 export const salvarQuestionario = (q: Questionario) =>
