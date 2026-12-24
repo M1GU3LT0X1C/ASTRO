@@ -114,7 +114,7 @@ export default function Agenda({ perfil }: { perfil: Perfil }) {
   const tituloPeriodo = modo === "hoje" ? formato(dataLocal(selecionado)) : `${formato(inicio)} – ${formato(fim)}`;
 
   return (
-    <main className={styles.pagina}>
+    <div className={styles.pagina}>
       <div className={styles.grade}>
         <aside className={styles.lateral}>
           <section className={styles.rapido}>
@@ -178,7 +178,7 @@ export default function Agenda({ perfil }: { perfil: Perfil }) {
         </section>
       </div>
       {erro && <p role="alert" className={styles.erro}>{erro}</p>}
-      {aberto && <div className={styles.sobreposicao} onMouseDown={e => { if (e.target === e.currentTarget) setAberto(false); }}>
+      {aberto && <div className={styles.sobreposicao} role="dialog" aria-modal="true" aria-label={editarId ? "Editar compromisso" : "Novo compromisso"} onMouseDown={e => { if (e.target === e.currentTarget) setAberto(false); }}>
         <form className={styles.modal} onSubmit={enviar}>
           <div className={styles.modalTopo}><h2>{editarId ? "Editar compromisso" : "Novo compromisso"}</h2><button type="button" onClick={() => setAberto(false)} aria-label="Fechar"><X size={20} /></button></div>
           <label>Descrição<input required maxLength={500} value={form.descricao} onChange={e => setForm(f => ({ ...f, descricao: e.target.value }))} placeholder="Consulta, vacina, exame..." /></label>
@@ -188,6 +188,6 @@ export default function Agenda({ perfil }: { perfil: Perfil }) {
           <div className={styles.modalAcoes}><button type="button" onClick={() => setAberto(false)}>Cancelar</button><button type="submit" disabled={salvando}>{salvando ? "Salvando..." : "Salvar compromisso"}</button></div>
         </form>
       </div>}
-    </main>
+    </div>
   );
 }

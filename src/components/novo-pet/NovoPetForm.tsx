@@ -7,6 +7,7 @@ import { acordarServidor, ErroApi } from "@/lib/api";
 import { TEMPERAMENTOS, atualizarAnimal, buscarAnimal, cadastrarAnimal, type Urgencia } from "@/lib/animais";
 import { alerta } from "@/lib/alerta";
 import { atualizarPetTutor, buscarPetTutor, cadastrarPetTutor } from "@/lib/explorador";
+import { garantirOng, garantirTutor } from "@/lib/perfil";
 import { enviarImagemPublica } from "@/lib/upload";
 import styles from "./NovoPetForm.module.css";
 type Modo = "ong" | "explorador";
@@ -119,15 +120,36 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
      temperamentos:personalidade.map(p=>CODIGO_PERSONALIDADE[p]||p),convivencia:reatividade,historia:sobre,fotoUrl,
      microchip,tempoAbrigo,detalhesCuidados:flags.cuidados?detalhes.trim():"",recomendacoes,urgencia:urgencia as Urgencia};
     if(id){await atualizarAnimal(id,dados);await alerta.sucesso("Pet atualizado!","As alterações já aparecem em Meus Pets.");}
-    else{await cadastrarAnimal(dados);await alerta.sucesso("Pet cadastrado!","O animal foi enviado ao cadastro da ONG.");}
+    else{
+     try{await cadastrarAnimal(dados);}
+     catch(err){
+      if(err instanceof ErroApi && (err.status===403||err.status===404)){
+       const nomeOng=(typeof window!=="undefined"&&(localStorage.getItem("ong_nome")||localStorage.getItem("pessoa_nome")))||"Minha ONG";
+       const tipoPerfil=(typeof window!=="undefined"&&localStorage.getItem("tipo_usuario"))||undefined;
+       await garantirOng(nomeOng,tipoPerfil).catch(()=>null);
+       await cadastrarAnimal(dados);
+      }else{throw err;}
+     }
+     await alerta.sucesso("Pet cadastrado!","O animal foi enviado ao cadastro da ONG.");
+    }
     router.push("/dashboard/meus-pets");
    }else{
     const fotoUrl=arquivo?await enviarImagemPublica(arquivo,"pets-tutor"):fotoAtual;
-    const dados={nome:nome.trim(),microchip:microchip.trim(),peso:extrasTutor.peso,castrado:flags.castrado?"Sim":"Não",alergias:extrasTutor.alergias,condicao:flags.cuidados?detalhes.trim():"",fotoUrl,
+    const dados={nome:nome.trim(),microchip:microchip.trim(),peso:extrasTutor.peso.trim(),castrado:flags.castrado?"Sim":"Não",alergias:extrasTutor.alergias.trim(),condicao:detalhes.trim(),fotoUrl,
      idade:idadeFinal,raca:raca.trim(),porte,sexo,especie,vacinado:flags.vacinado,vermifugado:flags.vermifugado,cuidadosEspeciais:flags.cuidados,sobre,personalidade,reatividade,
      corPelagem:cor.trim(),deficiencia,descricaoDeficiencia:deficiencia?descricaoDef.trim():""};
     if(id){await atualizarPetTutor(id,dados);await alerta.sucesso("Pet atualizado!","As alterações estão em Meus Pets & Saúde.");}
-    else{await cadastrarPetTutor(dados);await alerta.sucesso("Pet adicionado!","Ele está em Meus Pets & Saúde e não foi publicado para adoção.");}
+    else{
+     try{await cadastrarPetTutor(dados);}
+     catch(err){
+      if(err instanceof ErroApi && (err.status===403||err.status===404)){
+       const nomeTutor=(typeof window!=="undefined"&&localStorage.getItem("pessoa_nome"))||"Explorador";
+       await garantirTutor(nomeTutor).catch(()=>null);
+       await cadastrarPetTutor(dados);
+      }else{throw err;}
+     }
+     await alerta.sucesso("Pet adicionado!","Ele está em Meus Pets & Saúde e não foi publicado para adoção.");
+    }
     router.push("/dashboard-explorador/meus-pets");
    }
   }catch(e){
@@ -140,7 +162,7 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
    }
   }finally{clearTimeout(avisoLento);envioEmCurso.current=false;setSalvando(false);setEtapaEnvio("")}
  };
- return <main className={styles.pagina}>
+ return <div className={styles.pagina}>
   <header className={styles.topo}><h1>{id?"Editar Pet":"Novo Pet"}</h1><p>{modo==="ong"?"Cadastre um animal da ONG para adoção.":"Cadastre seu pet para acompanhar os cuidados e a saúde dele."}</p></header>
   <div className={styles.grid}>
    <section className={styles.painelEsquerdo} aria-label="Informações do pet">
@@ -158,9 +180,11 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
     </div>
     <input aria-label="Raça ou tipo" placeholder="Raça ou tipo (opcional)" value={raca} onChange={e=>setRaca(e.target.value)}/>
     <input aria-label="Cores e pelagem" placeholder="Cores e pelagem (opcional)" value={cor} onChange={e=>setCor(e.target.value)}/>
+    {modo==="explorador"&&<input aria-label="Peso do pet" placeholder="Peso (ex.: 6,5 kg — opcional)" maxLength={40} value={extrasTutor.peso} onChange={e=>setExtrasTutor(atual=>({...atual,peso:e.target.value}))}/>}
     <input aria-label="Número de microchip" placeholder="Número de microchip (opcional)" value={microchip} onChange={e=>setMicrochip(e.target.value)}/>
+    {modo==="explorador"&&<input aria-label="Alergias do pet" placeholder="Alergias (ex.: frango, picada de pulga — opcional)" maxLength={300} value={extrasTutor.alergias} onChange={e=>setExtrasTutor(atual=>({...atual,alergias:e.target.value}))}/>}
     <div className={styles.cuidados}><label className={styles.switchLinha}><span>Possui deficiência</span><input type="checkbox" checked={deficiencia} onChange={e=>setDeficiencia(e.target.checked)}/><span className={styles.switchVisual}/></label>{deficiencia&&<textarea aria-label="Descrição da deficiência" placeholder="Descreva a deficiência..." value={descricaoDef} onChange={e=>setDescricaoDef(e.target.value)}/>}</div>
-    <div className={styles.cuidados}>{([['castrado','Castrado'],['vacinado','Vacinado'],['vermifugado','Vermifugado'],['cuidados','Cuidados especiais']] as const).map(([chave,rotulo])=><label className={styles.switchLinha} key={chave}><span>{rotulo}</span><input type="checkbox" checked={flags[chave]} onChange={e=>setFlags(f=>({...f,[chave]:e.target.checked}))}/><span className={styles.switchVisual}/></label>)}{flags.cuidados&&<textarea aria-label="Detalhar cuidados especiais" placeholder="Detalhar cuidados especiais..." value={detalhes} onChange={e=>setDetalhes(e.target.value)}/>}</div>
+    <div className={styles.cuidados}>{([['castrado','Castrado'],['vacinado','Vacinado'],['vermifugado','Vermifugado'],['cuidados','Cuidados especiais']] as const).map(([chave,rotulo])=><label className={styles.switchLinha} key={chave}><span>{rotulo}</span><input type="checkbox" checked={flags[chave]} onChange={e=>setFlags(f=>({...f,[chave]:e.target.checked}))}/><span className={styles.switchVisual}/></label>)}{(flags.cuidados||modo==="explorador")&&<textarea aria-label="Condições e cuidados" placeholder={modo==="explorador"?"Condições de saúde ou cuidados especiais (opcional)...":"Detalhar cuidados especiais..."} value={detalhes} onChange={e=>setDetalhes(e.target.value)}/>}</div>
     {modo === "ong" && (
       <fieldset className={styles.urgencia}>
         <legend>Nível de urgência da adoção</legend>
@@ -191,5 +215,5 @@ export default function NovoPetForm({modo, id = null}: {modo:Modo; id?: string |
     <div className={styles.acoes}><button type="button" className={styles.cancelar} disabled={salvando} onClick={cancelar}>Cancelar</button><button type="button" className={styles.salvar} disabled={salvando} onClick={salvar}>{salvando?(etapaEnvio||"Salvando..."):id?"Salvar alterações":"Adicionar Pet"}</button></div>
    </section>
   </div>
- </main>
+ </div>
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { listarMeusAnimais, type AnimalTela } from "@/lib/animais";
+import { acordarServidor, ErroApi } from "@/lib/api";
 import { buscarMe, garantirOng } from "@/lib/perfil";
 import { buscarMetricas, type Metricas } from "@/lib/ong";
 import { horaCurta, listarAgenda, proximosCompromissos, type Compromisso } from "@/lib/painel";
@@ -33,6 +34,7 @@ export default function DashboardPage() {
     }
 
     async function load() {
+      acordarServidor();
       try {
         const {
           data: { session },
@@ -48,15 +50,19 @@ export default function DashboardPage() {
         if (ultimoUser && ultimoUser !== user.id) localStorage.clear();
         localStorage.setItem("ultimo_user_id", user.id);
 
-        const nomeGoogle =
-          user.user_metadata?.nome ||
-          user.user_metadata?.full_name ||
-          user.user_metadata?.name ||
+        const prefixoEmail = user.email?.split("@")[0] || "";
+        const nomeCadastro =
+          (user.user_metadata?.nome as string | undefined)?.trim() ||
+          (user.user_metadata?.full_name as string | undefined)?.trim() ||
+          (user.user_metadata?.name as string | undefined)?.trim() ||
           "";
+        const salvoLocal = localStorage.getItem("pessoa_nome") || "";
+        const salvoEhEmail = Boolean(prefixoEmail && salvoLocal === prefixoEmail);
+        const ongSalva = localStorage.getItem("ong_nome") || "";
         const pessoaSalva =
-          localStorage.getItem("pessoa_nome") ||
-          nomeGoogle ||
-          user.email?.split("@")[0] ||
+          nomeCadastro ||
+          (!salvoEhEmail && salvoLocal ? salvoLocal : "") ||
+          (ongSalva && ongSalva !== prefixoEmail ? ongSalva : "") ||
           "Guardião";
         if (ativo) setNomePessoa(pessoaSalva);
         localStorage.setItem("pessoa_nome", pessoaSalva);
@@ -68,28 +74,48 @@ export default function DashboardPage() {
           localStorage.removeItem("temp_ong_nome");
           if (perfilPendente !== "explorador") {
             void garantirOng(
-              nomeOngTemp || nomeGoogle || user.email?.split("@")[0] || "Minha ONG",
+              nomeOngTemp || nomeCadastro || "Minha ONG",
               perfilPendente
             ).catch(() => null);
           }
         }
 
         // Os pets não precisam aguardar as métricas nem a agenda.
-        const carregarPets = listarMeusAnimais().then(pets => {
-          if (ativo) setAnimais(pets);
-        }).catch(error => {
-          console.error("Falha ao carregar pets da ONG", error);
-          if (ativo) setErroPets(true);
-        }).finally(() => {
-          if (ativo) setLoading(false);
-        });
+        const carregarPets = listarMeusAnimais()
+          .catch(async (err) => {
+            if (err instanceof ErroApi && (err.status === 403 || err.status === 404)) {
+              const tipoPerfil =
+                (user.user_metadata?.perfil as string | undefined) ||
+                localStorage.getItem("tipo_usuario") ||
+                undefined;
+              await garantirOng(pessoaSalva || "Minha ONG", tipoPerfil).catch(() => null);
+              return listarMeusAnimais();
+            }
+            throw err;
+          })
+          .then((pets) => {
+            if (ativo) setAnimais(pets);
+          })
+          .catch((error) => {
+            console.error("Falha ao carregar pets da ONG", error);
+            if (ativo) setErroPets(true);
+          })
+          .finally(() => {
+            if (ativo) setLoading(false);
+          });
         const carregarOutros = Promise.all([
           buscarMe().catch(() => null),
           buscarMetricas().catch(() => null),
           listarAgenda().catch(() => []),
         ]).then(([me, numeros, agenda]) => {
           if (!ativo) return;
-          if (me?.ong?.nomeOrganizacao) localStorage.setItem("ong_nome", me.ong.nomeOrganizacao);
+          if (me?.ong?.nomeOrganizacao) {
+            localStorage.setItem("ong_nome", me.ong.nomeOrganizacao);
+            if (!nomeCadastro) {
+              setNomePessoa(me.ong.nomeOrganizacao);
+              localStorage.setItem("pessoa_nome", me.ong.nomeOrganizacao);
+            }
+          }
           setMetricas(numeros);
           setLembretes(proximosCompromissos(agenda).slice(0, 3));
         }).catch(error => console.error("Falha ao carregar dados complementares", error));
@@ -112,7 +138,7 @@ export default function DashboardPage() {
     <div className={styles.painelContainer}>
       <div className={styles.topRow}>
         <div className={styles.boasVindas}>
-          <h1>Olá {nomePessoa}! Que bom te ver no centro de controle!</h1>
+          <h1>Olá, {nomePessoa}! Que bom te ver no centro de controle!</h1>
           <p>Que tal fazer um Check-in para ganhar pontos?</p>
         </div>
         <div className={styles.lembretes}>
@@ -141,7 +167,7 @@ export default function DashboardPage() {
         ) : erroPets ? (
           <div className={styles.vazio} role="alert"><p>Não foi possível carregar seus Astros.</p><button type="button" className={styles.btnTentarNovamente} onClick={() => { setErroPets(false); setLoading(true); setTentativa(n => n + 1); }}>Tentar novamente</button></div>
         ) : animais.length===0? (
-          <div className={styles.vazio}><p>Nenhum pet cadastrado ainda.</p><span>Vai em <b>Novo Pet</b>.</span></div>
+          <div className={styles.vazio}><p>Nenhum pet cadastrado ainda.</p><span>Acesse <b>Novo Pet</b> para cadastrar o primeiro.</span></div>
         ) : animais.map((pet)=>(
           <div key={pet.id} className={styles.petCard}>
             <img src={pet.foto_url || "/logo-gato.png"} alt={pet.nome} className={styles.petFoto} />

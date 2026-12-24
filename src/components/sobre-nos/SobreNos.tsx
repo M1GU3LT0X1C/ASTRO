@@ -3,7 +3,7 @@ import styles from "./SobreNos.module.css";
 export function SobreNos() {
   return (
     <>
-      <main className={styles.sobreNos}>
+      <main id="conteudo-principal" tabIndex={-1} className={styles.sobreNos}>
 
         {/* BLOCO 1 */}
         <section className={styles.blocoUm}>

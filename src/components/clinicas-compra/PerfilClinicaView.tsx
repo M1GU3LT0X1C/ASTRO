@@ -28,7 +28,10 @@ import {
   listarFavoritos,
   removerFavorito,
 } from "@/lib/painel";
+import { ErroApi } from "@/lib/api";
+import { garantirTutor } from "@/lib/perfil";
 import { alerta } from "@/lib/alerta";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./ClinicasCompra.module.css";
 
 interface PerfilClinicaViewProps {
@@ -83,11 +86,23 @@ export function PerfilClinicaView({
     const proximo = alternarClinicaFavorita(clinicaId);
     const novoEstado = proximo.includes(clinicaId);
     setFavorita(novoEstado);
+    const executar = () =>
+      novoEstado ? adicionarFavorito("ong", clinicaId) : removerFavorito("ong", clinicaId);
     try {
-      if (novoEstado) await adicionarFavorito("ong", clinicaId);
-      else await removerFavorito("ong", clinicaId);
-    } catch {
-      // mantém estado local
+      await executar();
+    } catch (err) {
+      if (
+        basePath === "/dashboard-explorador" &&
+        err instanceof ErroApi &&
+        (err.status === 403 || err.status === 404)
+      ) {
+        const nome =
+          (typeof window !== "undefined" && localStorage.getItem("pessoa_nome")) || "Explorador";
+        const me = await garantirTutor(nome).catch(() => null);
+        if (me?.tutor) {
+          await executar().catch(() => null);
+        }
+      }
     }
   }
 
@@ -97,23 +112,22 @@ export function PerfilClinicaView({
       percentual: cupom.percentual,
       descontoValor: cupom.descontoValor,
     });
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(cupom.codigo).catch(() => null);
+    }
     alerta.sucesso(
-      `Cupom ${cupom.codigo} ativado!`,
-      `${cupom.titulo} foi salvo e será aplicado automaticamente no seu carrinho.`
+      `Cupom ${cupom.codigo} copiado!`,
+      `${cupom.titulo}: apresente este código no atendimento presencial da clínica.`
     );
   }
 
   if (carregando) {
     return (
       <div className={styles.wrapper}>
-        <div
-          className={styles.painelBorda}
-          style={{ textAlign: "center", padding: "48px 24px" }}
-        >
-          <p style={{ margin: 0, color: "#555" }}>
-            Carregando perfil da estação / clínica...
-          </p>
-        </div>
+        <Carregamento
+          titulo="Carregando clínica"
+          descricao="Buscando informações, serviços e cupons disponíveis..."
+        />
       </div>
     );
   }
@@ -327,7 +341,7 @@ export function PerfilClinicaView({
               type="button"
               className={styles.cardCupomAzul}
               onClick={() => handleAplicarCupom(cupom)}
-              title="Clique para ativar este cupom no seu carrinho"
+              title="Clique para copiar o código deste cupom"
             >
               <strong>{cupom.titulo}</strong>
               <span>{cupom.subtitulo}</span>

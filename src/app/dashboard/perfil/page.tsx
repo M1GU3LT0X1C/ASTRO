@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle2, ExternalLink, MapPin, ShieldCheck, AlertCircle } from "lucide-react";
 import { alerta } from "@/lib/alerta";
 import { acordarServidor } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { buscarMe, definirLogo, garantirOng } from "@/lib/perfil";
 import { buscarMinhaOng, salvarMinhaOng, type Ong, type StatusVagas } from "@/lib/ong";
 import { enviarImagemPublica, validarImagem } from "@/lib/upload";
+import { validarEnderecoFisico } from "@/lib/validarEndereco";
 import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./Perfil.module.css";
 
@@ -44,6 +46,12 @@ export default function PerfilOngPage() {
   const [tentativa, setTentativa] = useState(0);
   const [salvo, setSalvo] = useState(false);
   const [ehGuardiao, setEhGuardiao] = useState(false);
+  const [validandoEndereco, setValidandoEndereco] = useState(false);
+  const [statusEndereco, setStatusEndereco] = useState<{
+    estado: "idle" | "ok" | "erro";
+    mensagem: string;
+    mapsUrl?: string;
+  }>({ estado: "idle", mensagem: "" });
 
   const inputCapaRef = useRef<HTMLInputElement>(null);
   const inputFotoRef = useRef<HTMLInputElement>(null);
@@ -60,10 +68,10 @@ export default function PerfilOngPage() {
 
     async function carregarPerfil() {
       try {
-        let ong: Ong | null = await buscarMinhaOng({ timeoutMs: 12000 }).catch(() => null);
+        let ong: Ong | null = await buscarMinhaOng().catch(() => null);
 
         if (!ong && ativo) {
-          const me = await buscarMe({ timeoutMs: 8000 }).catch(() => null);
+          const me = await buscarMe().catch(() => null);
           if (!ativo) return;
 
           if (me && (me.tutor || me.tipo === "EXPLORADOR") && !me.ong) {
@@ -85,8 +93,8 @@ export default function PerfilOngPage() {
               tipoLocal ||
               undefined;
 
-            await garantirOng(nomePadrao, tipoPerfil, { timeoutMs: 10000 }).catch(() => null);
-            ong = await buscarMinhaOng({ timeoutMs: 12000 }).catch(() => null);
+            await garantirOng(nomePadrao, tipoPerfil).catch(() => null);
+            ong = await buscarMinhaOng().catch(() => null);
           }
         }
 
@@ -137,6 +145,33 @@ export default function PerfilOngPage() {
   function atualizarContato(campo: keyof Contatos, valor: string) {
     setContatos((atual) => ({ ...atual, [campo]: valor }));
     setSalvo(false);
+  }
+
+  async function verificarEndereco() {
+    setValidandoEndereco(true);
+    setStatusEndereco({ estado: "idle", mensagem: "" });
+    try {
+      const resultado = await validarEnderecoFisico(endereco, cidade, estado);
+      if (resultado.valido) {
+        setStatusEndereco({
+          estado: "ok",
+          mensagem:
+            resultado.fonte === "cep"
+              ? `CEP validado: ${resultado.enderecoFormatado}`
+              : `Endereço localizado no mapa: ${resultado.enderecoFormatado}`,
+          mapsUrl: resultado.mapsUrl,
+        });
+        if (resultado.cidade && !cidade.trim()) setCidade(resultado.cidade);
+        if (resultado.estado && !estado.trim()) setEstado(resultado.estado);
+      } else {
+        setStatusEndereco({
+          estado: "erro",
+          mensagem: resultado.mensagem,
+        });
+      }
+    } finally {
+      setValidandoEndereco(false);
+    }
   }
 
   async function salvarPerfil() {
@@ -202,18 +237,18 @@ export default function PerfilOngPage() {
 
   if (carregando) {
     return (
-      <main className={styles.page}>
+      <div className={styles.page}>
         <Carregamento
           pagina
           titulo={ehGuardiao ? "Carregando perfil do Guardião" : "Carregando perfil da ONG"}
           descricao="Buscando informações da sua conta..."
         />
-      </main>
+      </div>
     );
   }
   if (falhaCarga) {
     return (
-      <main className={styles.page}>
+      <div className={styles.page}>
         <div
           style={{
             maxWidth: 520,
@@ -248,13 +283,13 @@ export default function PerfilOngPage() {
             Tentar novamente
           </button>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
     <>
-      <main className={styles.page}>
+      <div className={styles.page}>
         <div className={styles.profilePanel}>
           <div className={styles.profileTop}>
             <h2>{ehGuardiao ? "Configuração do Perfil de Guardião" : "Configuração do Perfil da ONG"}</h2>
@@ -308,16 +343,94 @@ export default function PerfilOngPage() {
           <section>
             <h3>Localização &amp; Atendimento</h3>
             <div className={styles.profileLocation}>
-              <label>
-                Endereço Físico
-                <input value={endereco} onChange={(e) => setEndereco(e.target.value)} />
+              <div className={styles.enderecoCampoBloco}>
+                <label htmlFor="ong-endereco-fisico">
+                  Endereço Físico ou CEP
+                  <div className={styles.enderecoLinhaValidacao}>
+                    <input
+                      id="ong-endereco-fisico"
+                      placeholder="Ex.: Rua das Flores, 120 ou 50721-000"
+                      value={endereco}
+                      onChange={(e) => {
+                        setEndereco(e.target.value);
+                        setStatusEndereco({ estado: "idle", mensagem: "" });
+                        setSalvo(false);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className={styles.btnValidarEndereco}
+                      disabled={validandoEndereco || !endereco.trim()}
+                      onClick={verificarEndereco}
+                    >
+                      <MapPin size={15} aria-hidden="true" />
+                      <span>{validandoEndereco ? "Validando..." : "Validar endereço"}</span>
+                    </button>
+                  </div>
+                </label>
+
+                {statusEndereco.estado !== "idle" && (
+                  <div
+                    role="status"
+                    className={`${styles.validacaoBanner} ${
+                      statusEndereco.estado === "ok" ? styles.validacaoOk : styles.validacaoErro
+                    }`}
+                  >
+                    {statusEndereco.estado === "ok" ? (
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                    ) : (
+                      <AlertCircle size={16} aria-hidden="true" />
+                    )}
+                    <span className={styles.validacaoTexto}>{statusEndereco.mensagem}</span>
+                    {statusEndereco.mapsUrl && (
+                      <a
+                        href={statusEndereco.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.validacaoMapaLink}
+                      >
+                        Ver no mapa <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <label className={styles.privacidadeCard}>
+                <div className={styles.privacidadeInfo}>
+                  <span className={styles.privacidadeIcone} aria-hidden="true">
+                    <ShieldCheck size={20} />
+                  </span>
+                  <div className={styles.privacidadeTextos}>
+                    <strong>Ocultar endereço exato por segurança</strong>
+                    <small>
+                      {ocultarEndereco
+                        ? "Apenas sua cidade, bairro e raio de atuação ficam visíveis no perfil público."
+                        : "Seu endereço físico completo será exibido no perfil público."}
+                    </small>
+                  </div>
+                </div>
+                <div className={styles.privacidadeControle}>
+                  <span
+                    className={`${styles.privacidadeBadge} ${
+                      ocultarEndereco ? styles.privacidadeBadgeAtivo : ""
+                    }`}
+                  >
+                    {ocultarEndereco ? "Oculto" : "Público"}
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className={styles.switchInput}
+                    checked={ocultarEndereco}
+                    onChange={(e) => {
+                      setOcultarEndereco(e.target.checked);
+                      setSalvo(false);
+                    }}
+                  />
+                  <span className={styles.switchTrilha} aria-hidden="true" />
+                </div>
               </label>
-              <label className={styles.checkRow}>
-                <input type="checkbox" checked={ocultarEndereco} onChange={(e) => setOcultarEndereco(e.target.checked)} />
-                Ocultar endereço exato por segurança
-                <span className={styles.privacyState}>{ocultarEndereco ? "Oculto" : "Exibir"}</span>
-              </label>
-              {ocultarEndereco && <p className={styles.locationNote}>◈ Endereço exato ocultado por segurança</p>}
 
               <div className={styles.twoFields}>
                 <label>Cidade<input placeholder="Cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} /></label>
@@ -352,7 +465,7 @@ export default function PerfilOngPage() {
             </div>
           </section>
 
-          <section>
+          <section className={styles.contatosSection}>
             <h3>Contatos de Emergência &amp; Redes</h3>
             <div className={styles.twoFields}>
               <label>{ehGuardiao ? "WhatsApp de Contato" : "WhatsApp Institucional"}<input placeholder="(00) 00000-0000" value={contatos.whatsappContato} onChange={(e) => atualizarContato("whatsappContato", e.target.value)} /></label>
@@ -363,7 +476,7 @@ export default function PerfilOngPage() {
           </section>
         </div>
         {salvo && <p className={styles.saved} role="status">Alterações salvas.</p>}
-      </main>
+      </div>
     </>
   );
 }

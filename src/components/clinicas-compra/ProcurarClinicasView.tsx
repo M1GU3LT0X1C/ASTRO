@@ -35,7 +35,6 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
   const termoUrl = searchParams.get("busca") || "";
 
   const [clinicas, setClinicas] = useState<Ong[]>([]);
-  const [buscaLocal, setBuscaLocal] = useState(termoUrl);
   const [carregando, setCarregando] = useState(true);
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [erro, setErro] = useState(false);
@@ -84,7 +83,7 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
   }
 
   const clinicasFiltradas = useMemo(() => {
-    const termo = (buscaLocal || termoUrl).trim().toLowerCase();
+    const termo = termoUrl.trim().toLowerCase();
     const filtradas = clinicas.filter((clinica) => {
       if (termo) {
         const nome = (clinica.nomeOrganizacao || "").toLowerCase();
@@ -104,38 +103,17 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
         );
       return 0;
     });
-  }, [clinicas, buscaLocal, termoUrl, ordenacao]);
+  }, [clinicas, termoUrl, ordenacao]);
 
   return (
     <div className={styles.wrapper} data-node-id="1238:2050">
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#160877" }}>
-            Clínicas Parceiras
-          </h1>
-          <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#625a80" }}>
-            Encontre clínicas veterinárias parceiras para atendimentos, exames e cupons.
-          </p>
-        </div>
-        <input
-          type="search"
-          value={buscaLocal}
-          onChange={(e) => setBuscaLocal(e.target.value)}
-          placeholder="Buscar clínica por nome, bairro ou cidade..."
-          aria-label="Buscar clínica por nome, bairro ou cidade"
-          style={{
-            minWidth: 260,
-            flex: "0 1 340px",
-            height: 43,
-            padding: "0 16px",
-            borderRadius: 999,
-            border: "1.5px solid #d5d0e6",
-            background: "#f6f4fc",
-            color: "#160877",
-            fontSize: 13,
-            outline: "none",
-          }}
-        />
+      <div>
+        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#160877" }}>
+          Clínicas Parceiras
+        </h1>
+        <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#625a80" }}>
+          Encontre clínicas veterinárias parceiras para atendimentos, exames e cupons.
+        </p>
       </div>
 
       <div className={styles.barraControles}>
@@ -155,9 +133,8 @@ export function ProcurarClinicasView({ basePath }: ProcurarClinicasViewProps) {
           <button
             type="button"
             className={styles.btnLimparFiltro}
-            disabled={!termoUrl && !buscaLocal.trim()}
+            disabled={!termoUrl}
             onClick={() => {
-              setBuscaLocal("");
               const url = new URL(window.location.href);
               url.searchParams.delete("busca");
               router.replace(url.pathname + url.search);

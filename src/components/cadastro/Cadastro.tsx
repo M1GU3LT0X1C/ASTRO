@@ -560,11 +560,11 @@ export function Cadastro() {
         return;
       }
 
-      // O trigger do banco já cria o perfil no signUp; dispara o reforço em segundo plano sem travar o redirecionamento (evita espera de até 150s com o Render acordando).
+      // O trigger do banco já cria o perfil no signUp; dispara o reforço em segundo plano sem travar o redirecionamento e sem cortar cedo se o Render estiver acordando.
       if (ehOng) {
-        void garantirOng(nome.trim() || "Minha ONG", perfilSelecionado, { timeoutMs: 8000 }).catch(() => null);
+        void garantirOng(nome.trim() || "Minha ONG", perfilSelecionado).catch(() => null);
       } else {
-        void garantirTutor(nome.trim() || "Explorador", { timeoutMs: 8000 }).catch(() => null);
+        void garantirTutor(nome.trim() || "Explorador").catch(() => null);
       }
 
       router.replace(
@@ -649,7 +649,7 @@ export function Cadastro() {
     : "CPF - 000.000.000-00";
 
   return (
-    <main className={styles.cadastro}>
+    <main id="conteudo-principal" tabIndex={-1} className={styles.cadastro}>
       <section className={styles.conteudo}>
         {etapa === 1 && (
           <>

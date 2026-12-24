@@ -15,6 +15,7 @@ export default function DashboardClient({ children, nomeOng }: { children: React
   const pathname = usePathname();
   const emMensagens = pathname === "/dashboard/mensagens";
   const emPerfil = pathname === "/dashboard/perfil";
+  const emClinicas = pathname === "/dashboard/clinicas" || pathname.startsWith("/dashboard/clinicas/");
   const semCabecalho = emMensagens || emPerfil || pathname === "/dashboard/config" || pathname.startsWith("/dashboard/config/") || pathname === "/dashboard/metricas" || pathname.startsWith("/dashboard/metricas/");
 
   useEffect(() => {
@@ -93,8 +94,13 @@ export default function DashboardClient({ children, nomeOng }: { children: React
   }, [nomeOng, router]);
 
   const fazerBusca = () => {
-    if (!busca.trim()) return;
-    router.push(`/dashboard/meus-pets?busca=${encodeURIComponent(busca)}`);
+    const termo = busca.trim();
+    if (emClinicas) {
+      router.push(termo ? `/dashboard/clinicas?busca=${encodeURIComponent(termo)}` : "/dashboard/clinicas");
+      return;
+    }
+    if (!termo) return;
+    router.push(`/dashboard/meus-pets?busca=${encodeURIComponent(termo)}`);
   };
 
   return (
@@ -104,11 +110,27 @@ export default function DashboardClient({ children, nomeOng }: { children: React
         <div className={`${styles.painel} ${semCabecalho ? styles.painelSemCabecalho : ""}`}>
           {!semCabecalho && (
             <header className={styles.topbar}>
-              <div className={styles.busca}>
-                <img src="/lupa.svg" alt="buscar" className={styles.lupaIcone} onClick={fazerBusca} />
+              <div className={styles.busca} role="search">
+                <button
+                  type="button"
+                  onClick={fazerBusca}
+                  aria-label={emClinicas ? "Pesquisar clínicas" : "Pesquisar pets"}
+                  style={{ background: "none", border: 0, padding: 0, cursor: "pointer", display: "inline-flex" }}
+                >
+                  <img src="/lupa.svg" alt="" className={styles.lupaIcone} aria-hidden="true" />
+                </button>
                 <input
-                  placeholder="Buscar pet por nome, espécie, porte ou status..."
-                  aria-label="Buscar pet por nome, espécie, porte ou status"
+                  type="search"
+                  placeholder={
+                    emClinicas
+                      ? "Buscar clínica por nome, bairro ou cidade..."
+                      : "Buscar pet por nome, espécie, porte ou status..."
+                  }
+                  aria-label={
+                    emClinicas
+                      ? "Buscar clínica por nome, bairro ou cidade"
+                      : "Buscar pet por nome, espécie, porte ou status"
+                  }
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && fazerBusca()}
@@ -137,7 +159,7 @@ export default function DashboardClient({ children, nomeOng }: { children: React
               </div>
             </header>
           )}
-          <div className={styles.conteudo}>{children}</div>
+          <main id="conteudo-principal" tabIndex={-1} className={styles.conteudo}>{children}</main>
         </div>
       </div>
     </div>

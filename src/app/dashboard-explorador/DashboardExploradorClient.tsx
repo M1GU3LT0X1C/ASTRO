@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { SidebarExplorador } from "@/components/dashboard-explorador/SidebarExplorador";
 import { supabase } from "@/lib/supabase";
 import { buscarPerfil } from "@/lib/explorador";
-import { buscarMe } from "@/lib/perfil";
+import { buscarMe, garantirTutor } from "@/lib/perfil";
 import styles from "./dashboard.module.css";
 
 type Props = {
@@ -67,30 +67,39 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
       })
       .catch(() => null);
 
-    buscarMe({ timeoutMs: 6000 })
-      .then((me) => {
+    buscarMe()
+      .then(async (me) => {
         if (!ativo) return;
         if (me.ong || (me.tipo && me.tipo !== "EXPLORADOR")) {
           const ehClinica = me.tipo === "ESTACAO" || me.ong?.tipoPerfil === "estacao";
           router.replace(ehClinica ? "/dashboard-clinica" : "/dashboard");
+          return;
         }
-      })
-      .catch(() => null);
-
-    buscarPerfil()
-      .then((perfil) => {
+        try {
+          localStorage.setItem("tipo_usuario", "explorador");
+        } catch {
+          // ignora
+        }
+        if (!me.tutor) {
+          await garantirTutor(nomeExplorador || "Explorador").catch(() => null);
+        }
         if (!ativo) return;
-        if (perfil.fotoUrl) {
-          setFotoExplorador(perfil.fotoUrl);
-          try {
-            localStorage.setItem("explorador_foto", perfil.fotoUrl);
-          } catch {
-            // ignora
-          }
-        }
-        if (perfil.nome) {
-          setNomeExibido(perfil.nome);
-        }
+        buscarPerfil()
+          .then((perfil) => {
+            if (!ativo) return;
+            if (perfil.fotoUrl) {
+              setFotoExplorador(perfil.fotoUrl);
+              try {
+                localStorage.setItem("explorador_foto", perfil.fotoUrl);
+              } catch {
+                // ignora
+              }
+            }
+            if (perfil.nome) {
+              setNomeExibido(perfil.nome);
+            }
+          })
+          .catch(() => null);
       })
       .catch(() => null);
 
@@ -175,7 +184,7 @@ export default function DashboardExploradorClient({ children, nomeExplorador }: 
             </header>
           )}
 
-          <main className={styles.conteudo}>{children}</main>
+          <main id="conteudo-principal" tabIndex={-1} className={styles.conteudo}>{children}</main>
         </div>
       </div>
     </div>

@@ -49,7 +49,11 @@ export default function Favoritos() {
   }
 
   const filtrados = itens.filter((i) => i.tipo === aba);
-  const link = (i: Favorito) => (i.tipo === "pet" ? `/adocao-clinicas/pet/${i.alvoId}` : `/adocao-clinicas/ong/${i.alvoId}`);
+  const link = (i: Favorito) => {
+    if (i.tipo === "pet") return `/dashboard-explorador/pet/${i.alvoId}`;
+    if (i.categoria === "clinica") return `/dashboard-explorador/clinicas/${i.alvoId}`;
+    return `/dashboard-explorador/ong/${i.alvoId}`;
+  };
 
   return (
     <div className={styles.pagina}>

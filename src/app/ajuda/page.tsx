@@ -175,7 +175,7 @@ export default function AjudaPage() {
     <>
       <Header />
 
-      <main className={styles.ajuda}>
+      <main id="conteudo-principal" tabIndex={-1} className={styles.ajuda}>
         {/* HERO */}
         <section className={styles.topo}>
           <div className={styles.heroTopo}>
