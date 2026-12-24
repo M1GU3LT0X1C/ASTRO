@@ -659,7 +659,7 @@ export function Login({ modoInicial = "login" }: LoginProps) {
   );
 
   return (
-    <main className={styles.login}>
+    <main id="conteudo-principal" tabIndex={-1} className={styles.login}>
       <section className={styles.ladoEsquerdo}>
         <Link
           href="/"

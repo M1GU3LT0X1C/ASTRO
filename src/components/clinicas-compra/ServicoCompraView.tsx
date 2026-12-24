@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { MessageCircle } from "lucide-react";
 import {
   buscarServicoClinica,
-  adicionarOuIncrementarCarrinho,
-  lerCarrinho,
   formatarMoeda,
   type ServicoClinica,
   type AdicionalServico,
 } from "@/lib/clinicasCarrinho";
 import { buscarOng, type Ong } from "@/lib/ong";
 import { alerta } from "@/lib/alerta";
+import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./ClinicasCompra.module.css";
 
 interface ServicoCompraViewProps {
@@ -30,12 +30,7 @@ export function ServicoCompraView({
   const [clinica, setClinica] = useState<Ong | null>(null);
   const [servico, setServico] = useState<ServicoClinica | null>(null);
   const [carregando, setCarregando] = useState(true);
-  const [qtdCarrinho, setQtdCarrinho] = useState(() =>
-    lerCarrinho().reduce((acc, item) => acc + item.quantidade, 0)
-  );
-  const [adicionadosIds, setAdicionadosIds] = useState<string[]>(() =>
-    lerCarrinho().map((i) => i.id)
-  );
+  const [selecionadosIds, setSelecionadosIds] = useState<string[]>([]);
 
   useEffect(() => {
     let ativo = true;
@@ -57,27 +52,13 @@ export function ServicoCompraView({
     };
   }, [clinicaId, servicoId]);
 
-  useEffect(() => {
-    function sincronizar() {
-      const itens = lerCarrinho();
-      const totalItens = itens.reduce((acc, item) => acc + item.quantidade, 0);
-      setQtdCarrinho(totalItens);
-      setAdicionadosIds(itens.map((i) => i.id));
-    }
-    window.addEventListener("astro-carrinho-atualizado", sincronizar);
-    return () =>
-      window.removeEventListener("astro-carrinho-atualizado", sincronizar);
-  }, []);
-
   if (carregando) {
     return (
       <div className={styles.wrapper}>
-        <div
-          className={styles.painelBorda}
-          style={{ textAlign: "center", padding: "48px 24px" }}
-        >
-          <p style={{ margin: 0, color: "#555" }}>Carregando serviço...</p>
-        </div>
+        <Carregamento
+          titulo="Carregando serviço"
+          descricao="Buscando detalhes e valores do atendimento presencial..."
+        />
       </div>
     );
   }
@@ -113,36 +94,40 @@ export function ServicoCompraView({
     );
   }
 
-  const nomeDaClinica = clinica?.nomeOrganizacao || servico.clinicaNome;
+  const adicionaisSelecionados = (servico.adicionais || []).filter((a) =>
+    selecionadosIds.includes(a.id)
+  );
+  const valorEstimado =
+    servico.precoBase +
+    adicionaisSelecionados.reduce((acc, item) => acc + item.preco, 0);
 
-  function handleContratarServicoBase() {
-    if (!servico) return;
-    adicionarOuIncrementarCarrinho({
-      id: servico.id,
-      clinicaId,
-      clinicaNome: nomeDaClinica,
-      titulo: servico.titulo,
-      preco: servico.precoBase,
-      tipo: "servico",
-      imagemUrl: servico.bannerUrl || clinica?.capaUrl || null,
-    });
-    router.push(`${basePath}/carrinho`);
+  function handleAgendarPresencialmente() {
+    if (clinica?.usuarioId) {
+      router.push(
+        `${basePath}/mensagens?destinatario=${encodeURIComponent(clinica.usuarioId)}`
+      );
+      return;
+    }
+    const whatsappLimpo = clinica?.whatsapp?.replace(/\D/g, "");
+    if (whatsappLimpo) {
+      window.open(
+        `https://wa.me/55${whatsappLimpo}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
+      return;
+    }
+    alerta.info(
+      "Atendimento presencial",
+      "Os serviços são realizados presencialmente na clínica. Consulte os contatos no perfil da estação."
+    );
   }
 
-  function handleAdicionarExtra(adicional: AdicionalServico) {
-    if (!servico) return;
-    adicionarOuIncrementarCarrinho({
-      id: adicional.id,
-      clinicaId,
-      clinicaNome: nomeDaClinica,
-      titulo: adicional.titulo,
-      preco: adicional.preco,
-      tipo: "adicional",
-      imagemUrl: servico.bannerUrl || clinica?.capaUrl || null,
-    });
-    alerta.sucesso(
-      "Adicionado ao carrinho!",
-      `${adicional.titulo} (+ ${formatarMoeda(adicional.preco)}) foi incluído no seu carrinho.`
+  function handleAlternarAdicional(adicional: AdicionalServico) {
+    setSelecionadosIds((atual) =>
+      atual.includes(adicional.id)
+        ? atual.filter((id) => id !== adicional.id)
+        : [...atual, adicional.id]
     );
   }
 
@@ -159,11 +144,10 @@ export function ServicoCompraView({
 
           <div className={styles.pilulaVerCarrinhoWrap}>
             <Link
-              href={`${basePath}/carrinho`}
+              href={`${basePath}/clinicas/${clinicaId}`}
               className={styles.btnVerCarrinhoRosa}
             >
-              <span>Ver carrinho</span>
-              <span className={styles.badgeQtdCarrinho}>{qtdCarrinho}</span>
+              <span>← Voltar à clínica</span>
             </Link>
           </div>
         </div>
@@ -178,23 +162,27 @@ export function ServicoCompraView({
             <button
               type="button"
               className={styles.btnPrecoServico}
-              onClick={handleContratarServicoBase}
+              onClick={handleAgendarPresencialmente}
+              title="Conversar com a clínica para agendar presencialmente"
             >
-              {servico.tipoPrecificacao === "fixo"
-                ? formatarMoeda(servico.precoBase)
-                : `A partir de ${formatarMoeda(servico.precoBase)}`}
+              <MessageCircle size={16} aria-hidden="true" />
+              <span>
+                {servico.tipoPrecificacao === "fixo"
+                  ? `Agendar · ${formatarMoeda(valorEstimado)}`
+                  : `A partir de ${formatarMoeda(valorEstimado)}`}
+              </span>
             </button>
           </div>
 
           {servico.adicionais && servico.adicionais.length > 0 && (
             <>
               <h4 className={styles.tituloAdicioneServicos}>
-                Adicione os serviços
+                Adicionais disponíveis no atendimento presencial
               </h4>
 
               <div className={styles.listaAdicionais}>
                 {servico.adicionais.map((adicional) => {
-                  const jaNoCarrinho = adicionadosIds.includes(adicional.id);
+                  const selecionado = selecionadosIds.includes(adicional.id);
                   return (
                     <div key={adicional.id} className={styles.cardAdicional}>
                       <div className={styles.cardAdicionalTexto}>
@@ -204,12 +192,14 @@ export function ServicoCompraView({
 
                       <button
                         type="button"
-                        onClick={() => handleAdicionarExtra(adicional)}
+                        aria-pressed={selecionado}
+                        onClick={() => handleAlternarAdicional(adicional)}
                         className={`${styles.btnAdicionarExtra} ${
-                          jaNoCarrinho ? styles.btnAdicionarExtraAtivo : ""
+                          selecionado ? styles.btnAdicionarExtraAtivo : ""
                         }`}
                       >
-                        + {formatarMoeda(adicional.preco)}
+                        {selecionado ? "✓ " : "+ "}
+                        {formatarMoeda(adicional.preco)}
                       </button>
                     </div>
                   );

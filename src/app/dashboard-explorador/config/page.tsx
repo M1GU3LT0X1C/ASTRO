@@ -31,7 +31,7 @@ const initial: Settings = {
 };
 
 const OPCOES_ADOCAO = {
-  especies: ["Cachorro", "Gato", "Outro"],
+  especies: ["Canino", "Felino", "Outro"],
   portes: ["Pequeno", "Médio", "Grande"],
   idades: ["Filhote", "Jovem", "Adulto", "Idoso"],
   temperamentos: [
@@ -150,7 +150,16 @@ export default function ConfiguracoesExplorador() {
 
   useEffect(() => {
     // preferencias salvas na conta (/api/me/preferencias); falhando, ficam os valores padrao
-    buscarPreferencias(initial).then(setSettings).catch(() => { /* valores padrao */ });
+    buscarPreferencias(initial)
+      .then((salvas) => {
+        const normalizarEspecie = (v: string) =>
+          v === "Cachorro" ? "Canino" : v === "Gato" ? "Felino" : v;
+        setSettings({
+          ...salvas,
+          especies: [...new Set((salvas.especies || []).map(normalizarEspecie))],
+        });
+      })
+      .catch(() => { /* valores padrao */ });
   }, []);
 
   const update = (key: keyof Settings, value: boolean) => {
@@ -223,7 +232,7 @@ export default function ConfiguracoesExplorador() {
   );
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <h1>Configurações Gerais</h1>
       <div className={styles.accordion}>
         <Link href="/perfil-explorador" className={styles.profileLink}>
@@ -430,6 +439,6 @@ export default function ConfiguracoesExplorador() {
           </section>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

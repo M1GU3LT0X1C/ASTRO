@@ -328,7 +328,7 @@ export default function Page() {
   );
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <h1>Configurações Gerais</h1>
       <div className={styles.accordion}>
         <Link href="/dashboard/perfil" className={styles.profileLink}><span>Perfil</span><span aria-hidden="true">›</span></Link>
@@ -340,8 +340,8 @@ export default function Page() {
             {open === id && <div className={styles.content}>
               {id === "seguranca" && <div className={styles.securityGrid}>
                 <div className={styles.credentials}><h2><img src="/icons-ong/cadeado.svg" alt="" className={styles.securityIcon}/> Credenciais de Acesso</h2>
-                  <label className={styles.securityLabel}>E-mail de Login:</label><div className={styles.inlineField}><input type="email" placeholder="e-mail atual da conta/digite novo e-mail" value={emailLogin} onChange={e=>setEmailLogin(e.target.value)}/><button type="button" className={styles.primary} onClick={alterarEmail}><img src="/icons-ong/chave.svg" alt="" className={styles.buttonIcon}/> alterar</button></div>
-                  <label className={styles.securityLabel}>Alteração de Senha:</label><div className={styles.inlineField}><input type="password" placeholder="digite nova senha (mín. 8 caracteres)" value={novaSenha} onChange={e=>setNovaSenha(e.target.value)}/><button type="button" className={styles.primary} onClick={alterarSenha}><img src="/icons-ong/chave.svg" alt="" className={styles.buttonIcon}/> alterar</button></div>
+                  <label className={styles.securityLabel} htmlFor="ong-email-login">E-mail de Login:</label><div className={styles.inlineField}><input id="ong-email-login" type="email" placeholder="Digite o novo e-mail da conta" value={emailLogin} onChange={e=>setEmailLogin(e.target.value)}/><button type="button" className={styles.primary} onClick={alterarEmail}><img src="/icons-ong/chave.svg" alt="" className={styles.buttonIcon}/> Alterar</button></div>
+                  <label className={styles.securityLabel} htmlFor="ong-nova-senha">Alteração de Senha:</label><div className={styles.inlineField}><input id="ong-nova-senha" type="password" placeholder="Digite a nova senha (mín. 8 caracteres)" value={novaSenha} onChange={e=>setNovaSenha(e.target.value)}/><button type="button" className={styles.primary} onClick={alterarSenha}><img src="/icons-ong/chave.svg" alt="" className={styles.buttonIcon}/> Alterar</button></div>
                   <button
                     type="button"
                     onClick={enviarLinkRedefinicao}
@@ -365,14 +365,14 @@ export default function Page() {
                 <div className={styles.verification}><h2><img src="/icons-ong/verificacao.svg" alt="" className={styles.securityIcon}/> Documentação & Verificação</h2><p className={styles.verificationSubtitle}>(Selo de Confiança)</p>
                   <p className={styles.verificationInfo}>Upload/status de verificação de CNPJ (Para ONGs) ou CPF + comprovante (para protetores independentes) que concede o selo oficial de verificação na plataforma.</p>
                   <input className={styles.hiddenInput} ref={documentoRef} type="file" accept=".pdf,image/*" onChange={e=>enviarDocumento(e.target.files?.[0]||null)}/>
-                  <button type="button" className={styles.primary} onClick={()=>documentoRef.current?.click()} disabled={enviandoDocumento}><img src="/icons-ong/anexo-documento.svg" alt="" className={styles.buttonIcon}/> {enviandoDocumento?"enviando...":"enviar documentos"}</button>
+                  <button type="button" className={styles.primary} onClick={()=>documentoRef.current?.click()} disabled={enviandoDocumento}><img src="/icons-ong/anexo-documento.svg" alt="" className={styles.buttonIcon}/> {enviandoDocumento?"Enviando...":"Enviar documentos"}</button>
                   {documento&&<p className={styles.fileName}>Arquivo: {documento.name}</p>}
                   <h2 className={styles.verificationStatus}>Status da Verificação <img src="/icons-ong/interrogacao.svg" alt="" className={styles.securityIcon}/></h2><p>Status: {STATUS_VERIFICACAO[ong?.statusVerificacao || "nao_enviado"]}</p>
                 </div>
               </div>}
               {id === "preferencias" && <div className={styles.preferences}>
                 <h2>Canais de Alerta:</h2>
-                {switchRow("Avisos por e-mail", "email")}{switchRow("Mensagem por Whatsapp", "whatsapp")}{switchRow("SMS", "sms")}{switchRow("Avisos em tempo real na tela", "realtime")}
+                {switchRow("Avisos por e-mail", "email")}{switchRow("Mensagem por WhatsApp", "whatsapp")}{switchRow("SMS", "sms")}{switchRow("Avisos em tempo real na tela", "realtime")}
                 <h2>Tipos de Alerta</h2>
                 {switchRow("Novas mensagens de exploradores", "mensagens")}{switchRow("Lembretes de compromissos da agenda", "agenda")}{switchRow("Alerta de novos cupons", "cupons")}{switchRow("Lembrete de check-in diário", "checkin")}
               </div>}
@@ -446,6 +446,6 @@ export default function Page() {
           </section>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

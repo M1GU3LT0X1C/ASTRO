@@ -89,11 +89,15 @@ export function Sidebar() {
 
       const me = await buscarMe().catch(() => null);
       if (!ativo) return;
+      const nomeDefinido =
+        (user.user_metadata?.nome as string | undefined)?.trim() ||
+        (user.user_metadata?.full_name as string | undefined)?.trim() ||
+        (user.user_metadata?.name as string | undefined)?.trim() ||
+        "";
       if (me?.ong?.nomeOrganizacao) {
         setNomeONG(me.ong.nomeOrganizacao);
         localStorage.setItem("ong_nome", me.ong.nomeOrganizacao);
-        const pessoaNome =
-          user.user_metadata?.full_name || user.email?.split("@")[0] || me.ong.nomeOrganizacao;
+        const pessoaNome = nomeDefinido || me.ong.nomeOrganizacao;
         localStorage.setItem("pessoa_nome", pessoaNome);
         if (me.parceiro?.logoUrl) {
           setFotoONG(me.parceiro.logoUrl);
@@ -101,13 +105,14 @@ export function Sidebar() {
         }
       } else {
         const fallback =
+          nomeDefinido ||
           localStorage.getItem("ong_nome") ||
-          user.user_metadata?.full_name ||
-          user.email?.split("@")[0] ||
-          "astro";
+          "Guardião";
         setNomeONG(fallback);
         localStorage.setItem("ong_nome", fallback);
-        if (!localStorage.getItem("pessoa_nome")) localStorage.setItem("pessoa_nome", fallback);
+        if (nomeDefinido || !localStorage.getItem("pessoa_nome")) {
+          localStorage.setItem("pessoa_nome", fallback);
+        }
       }
     }
 
@@ -158,7 +163,7 @@ export function Sidebar() {
           </button>
         </div>
 
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-label="Menu do painel da ONG e Guardião">
           {menu.map((item) => {
             const ativo =
               pathname === item.href ||
@@ -167,6 +172,7 @@ export function Sidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={ativo ? "page" : undefined}
                 title={!aberto ? item.label : undefined}
                 onClick={fecharMobile}
                 className={`${styles.item} ${ativo ? styles.ativo : ""}`}

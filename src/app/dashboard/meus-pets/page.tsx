@@ -6,6 +6,8 @@ import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { alerta } from "@/lib/alerta";
 import { STATUS_PET, alterarStatusAnimal, excluirAnimal, listarMeusAnimais, type AnimalTela } from "@/lib/animais";
+import { acordarServidor, ErroApi } from "@/lib/api";
+import { garantirOng } from "@/lib/perfil";
 import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./MeusPets.module.css";
 
@@ -69,13 +71,33 @@ function ConteudoMeusPets() {
   useEffect(() => {
     let ativo = true;
     async function load() {
+      acordarServidor();
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const user =
           session?.user ??
           (await supabase.auth.getUser().then((r) => r.data.user).catch(() => null));
         if (!user) throw new Error("Sessão indisponível");
-        const lista = await listarMeusAnimais();
+        let lista: Pet[];
+        try {
+          lista = await listarMeusAnimais();
+        } catch (err) {
+          if (err instanceof ErroApi && (err.status === 403 || err.status === 404)) {
+            const nomeFallback =
+              localStorage.getItem("ong_nome") ||
+              (user.user_metadata?.nome as string | undefined) ||
+              user.email?.split("@")[0] ||
+              "Minha ONG";
+            const tipoPerfil =
+              (user.user_metadata?.perfil as string | undefined) ||
+              localStorage.getItem("tipo_usuario") ||
+              undefined;
+            await garantirOng(nomeFallback, tipoPerfil).catch(() => null);
+            lista = await listarMeusAnimais();
+          } else {
+            throw err;
+          }
+        }
         if (ativo) setPets(lista);
       } catch (error) {
         console.error("Falha ao carregar pets da ONG", error);

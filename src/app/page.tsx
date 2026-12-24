@@ -6,7 +6,7 @@ export default function Home() {
   return (
     <>
       <Header />
-      <main>
+      <main id="conteudo-principal" tabIndex={-1}>
         <HomeContent />
       </main>
       <Footer />

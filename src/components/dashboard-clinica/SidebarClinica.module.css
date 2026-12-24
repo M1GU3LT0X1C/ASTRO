@@ -42,6 +42,17 @@
   background: #e63d68;
 }
 
+.avatarTopo {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px #e2dce8;
+}
+
 .hamburger {
   display: flex;
   align-items: center;

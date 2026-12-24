@@ -2,7 +2,13 @@ import { api } from "@/lib/api";
 
 /** Contrato único de dados para ONG e Explorador, ligado a /api/conversas no back-end. */
 export type TipoConta = "ong" | "explorador";
-export type Mensagem = { id: string; texto: string; minha: boolean; hora: string };
+export type Mensagem = {
+  id: string;
+  texto: string;
+  minha: boolean;
+  hora: string;
+  lida: boolean;
+};
 export type Conversa = {
   id: string; contatoId: string; nome: string; descricao: string; hora: string; arquivada: boolean;
   naoLidas: number; ultimaMensagem: string; mensagens: Mensagem[];
@@ -22,7 +28,15 @@ type ConversaApi = {
   id: string; contatoId: string; nome: string; descricao: string; arquivada: boolean;
   ultimaMensagem: string | null; atualizadaEm: string; naoLidas: number;
 };
-type MensagemApi = { id: string; texto: string; minha: boolean; criadoEm: string };
+type MensagemApi = {
+  id: string;
+  texto: string;
+  minha: boolean;
+  criadoEm: string;
+  lida?: boolean | null;
+  lidaEm?: string | null;
+  visualizada?: boolean | null;
+};
 
 /** Hora para mensagens de hoje; data curta para as mais antigas. */
 export function formatarHora(iso: string) {
@@ -38,9 +52,12 @@ const paraConversa = (c: ConversaApi): Conversa => ({
   arquivada: c.arquivada, naoLidas: c.naoLidas, ultimaMensagem: c.ultimaMensagem || "", mensagens: [],
 });
 
-const paraMensagem = (m: MensagemApi): Mensagem => ({
-  id: m.id, texto: m.texto, minha: m.minha,
+const paraMensagem = (m: MensagemApi, recemEnviada = false): Mensagem => ({
+  id: m.id,
+  texto: m.texto,
+  minha: m.minha,
   hora: new Date(m.criadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+  lida: recemEnviada ? false : Boolean(m.lida || m.lidaEm || m.visualizada),
 });
 
 export const mensagensRepository: MensagensRepository = {
@@ -55,10 +72,18 @@ export const mensagensRepository: MensagensRepository = {
     return paraConversa(await api<ConversaApi>("/api/conversas", { method: "POST", body: { destinatarioId } }));
   },
   async enviarMensagem(conversaId, texto) {
-    return paraMensagem(await api<MensagemApi>(`/api/conversas/${encodeURIComponent(conversaId)}/mensagens`, { method: "POST", body: { texto } }));
+    return paraMensagem(
+      await api<MensagemApi>(`/api/conversas/${encodeURIComponent(conversaId)}/mensagens`, {
+        method: "POST",
+        body: { texto },
+      }),
+      true
+    );
   },
   async listarMensagens(conversaId) {
-    return (await api<MensagemApi[]>(`/api/conversas/${encodeURIComponent(conversaId)}/mensagens`)).map(paraMensagem);
+    return (await api<MensagemApi[]>(`/api/conversas/${encodeURIComponent(conversaId)}/mensagens`)).map((m) =>
+      paraMensagem(m, false)
+    );
   },
   async arquivarConversa(conversaId, arquivar) {
     await api<void>(`/api/conversas/${encodeURIComponent(conversaId)}/arquivar?arquivar=${arquivar}`, { method: "PATCH" });

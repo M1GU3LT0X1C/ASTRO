@@ -51,6 +51,45 @@ html, body {
 input, button, textarea, select {
   max-width: 100%;
 }
+
+/* ===== ACESSIBILIDADE (WCAG 2.1 AA / AccessMonitor) ===== */
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  z-index: 9999;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: #160877;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(22, 8, 119, 0.28);
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 14px;
+  outline: 3px solid #e63d68;
+  outline-offset: 2px;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #e63d68;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 /* ===== SweetAlert2 com a paleta Astro (usado por src/lib/alerta.ts) ===== */
 .swal2-container.swal2-backdrop-show {
   background: rgba(20, 10, 40, 0.5);

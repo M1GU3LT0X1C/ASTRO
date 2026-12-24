@@ -1,5 +1,5 @@
-import { CarrinhoView } from "@/components/clinicas-compra/CarrinhoView";
+import { redirect } from "next/navigation";
 
 export default function CarrinhoOngPage() {
-  return <CarrinhoView basePath="/dashboard" />;
+  redirect("/dashboard/clinicas");
 }

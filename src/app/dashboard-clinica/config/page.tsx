@@ -128,7 +128,7 @@ export default function ConfiguracoesClinica() {
     { nome: "Armazenamento", icon: "armazenamento-nuvem.svg" },
     { nome: "API e serviços", icon: "integracao-api.svg" },
   ];
-  return <main className={styles.page}>
+  return <div className={styles.page}>
     <h1>Configurações Gerais</h1>
     <div className={styles.accordion}>
       <Link href="/dashboard-clinica/config/perfil" className={styles.profileLink}><span>Perfil da Clínica</span><span aria-hidden="true">›</span></Link>
@@ -197,5 +197,5 @@ export default function ConfiguracoesClinica() {
         </div>}
       </section>)}
     </div>
-  </main>;
+  </div>;
 }

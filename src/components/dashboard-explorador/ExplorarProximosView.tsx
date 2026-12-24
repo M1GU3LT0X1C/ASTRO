@@ -29,7 +29,9 @@ import {
   removerFavorito,
 } from "@/lib/painel";
 import { alternarClinicaFavorita } from "@/lib/clinicasCarrinho";
-import { acordarServidor } from "@/lib/api";
+import { acordarServidor, ErroApi } from "@/lib/api";
+import { garantirTutor } from "@/lib/perfil";
+import { alerta } from "@/lib/alerta";
 import Carregamento from "@/components/carregamento/Carregamento";
 import styles from "./ExplorarProximosView.module.css";
 
@@ -283,11 +285,29 @@ export function ExplorarProximosView({ abaPadrao = "todos" }: { abaPadrao?: AbaV
     setFavoritosPets((lista) =>
       jaFav ? lista.filter((id) => id !== petId) : [...lista, petId]
     );
+    const executar = () =>
+      jaFav ? removerFavorito("pet", petId) : adicionarFavorito("pet", petId);
+
     try {
-      if (jaFav) await removerFavorito("pet", petId);
-      else await adicionarFavorito("pet", petId);
-    } catch {
-      // mantém estado otimista
+      await executar();
+    } catch (err) {
+      if (err instanceof ErroApi && (err.status === 403 || err.status === 404)) {
+        const nome =
+          (typeof window !== "undefined" && localStorage.getItem("pessoa_nome")) || "Explorador";
+        const me = await garantirTutor(nome).catch(() => null);
+        if (me?.tutor) {
+          try {
+            await executar();
+            return;
+          } catch {
+            // reverte abaixo
+          }
+        }
+      }
+      setFavoritosPets((lista) =>
+        jaFav ? [...lista, petId] : lista.filter((id) => id !== petId)
+      );
+      alerta.erro("Não foi possível atualizar o favorito");
     }
   }
 
@@ -299,11 +319,32 @@ export function ExplorarProximosView({ abaPadrao = "todos" }: { abaPadrao?: AbaV
     if (ehClinica) {
       alternarClinicaFavorita(ongId);
     }
+    const executar = () =>
+      jaFav ? removerFavorito("ong", ongId) : adicionarFavorito("ong", ongId);
+
     try {
-      if (jaFav) await removerFavorito("ong", ongId);
-      else await adicionarFavorito("ong", ongId);
-    } catch {
-      // mantém estado otimista
+      await executar();
+    } catch (err) {
+      if (err instanceof ErroApi && (err.status === 403 || err.status === 404)) {
+        const nome =
+          (typeof window !== "undefined" && localStorage.getItem("pessoa_nome")) || "Explorador";
+        const me = await garantirTutor(nome).catch(() => null);
+        if (me?.tutor) {
+          try {
+            await executar();
+            return;
+          } catch {
+            // reverte abaixo
+          }
+        }
+      }
+      setFavoritosOngs((lista) =>
+        jaFav ? [...lista, ongId] : lista.filter((id) => id !== ongId)
+      );
+      if (ehClinica) {
+        alternarClinicaFavorita(ongId);
+      }
+      alerta.erro("Não foi possível atualizar o favorito");
     }
   }
 
@@ -734,7 +775,7 @@ export function ExplorarProximosView({ abaPadrao = "todos" }: { abaPadrao?: AbaV
                           </div>
 
                           <Link
-                            href={`/adocao-clinicas/pet/${pet.id}`}
+                            href={`/dashboard-explorador/pet/${pet.id}`}
                             className={styles.botaoPerfil}
                           >
                             Adoção
@@ -826,7 +867,7 @@ export function ExplorarProximosView({ abaPadrao = "todos" }: { abaPadrao?: AbaV
                           </div>
 
                           <Link
-                            href={`/adocao-clinicas/ong/${ong.id}`}
+                            href={`/dashboard-explorador/ong/${ong.id}`}
                             className={styles.botaoPerfil}
                           >
                             Acessar perfil

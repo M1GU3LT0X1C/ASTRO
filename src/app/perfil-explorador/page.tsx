@@ -534,7 +534,7 @@ export default function PerfilExplorador() {
 
       {/* CONTEÚDO DO PERFIL */}
 
-      <main className={styles.pagina}>
+      <main id="conteudo-principal" tabIndex={-1} className={styles.pagina}>
         <div className={styles.container}>
 
           {/* LADO ESQUERDO - PERFIL PESSOAL */}
